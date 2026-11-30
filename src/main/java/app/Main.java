@@ -35,6 +35,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Function;
+import java.util.function.IntSupplier;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -70,7 +72,8 @@ public class Main {
     }
 
     public static JPanel createView(Path saveFile) {
-        return createView(saveFile, new HuggingFaceQuestionGateway());
+        return createGameView(saveFile, HuggingFaceQuestionGateway::new,
+                new UoftMajorCatalog(new HttpProgramPageClient(), Clock.systemUTC()));
     }
 
     public static JPanel createView(Path saveFile, QuestionGateway questions) {
@@ -78,16 +81,22 @@ public class Main {
     }
 
     static JPanel createView(Path saveFile, QuestionGateway questions, UoftMajorCatalog majors) {
+        return createGameView(saveFile, dayNumber -> questions, majors);
+    }
+
+    private static JPanel createGameView(Path saveFile, Function<IntSupplier, QuestionGateway> questionFactory,
+                                         UoftMajorCatalog majors) {
         JPanel root = new JPanel(new BorderLayout());
-        showGame(root, saveFile, questions, majors, "title");
+        showGame(root, saveFile, questionFactory, majors, "title");
         return root;
     }
 
-    private static void showGame(JPanel root, Path saveFile, QuestionGateway questions,
+    private static void showGame(JPanel root, Path saveFile, Function<IntSupplier, QuestionGateway> questionFactory,
                                  UoftMajorCatalog majors, String firstPage) {
         // New Game starts fresh in memory; the checkpoint stays unchanged.
         FileGameStateDataAccessObject gameState = new FileGameStateDataAccessObject(
                 saveFile, new GameDay(1, START_DATE), new Player(MAX_ENERGY, MAX_ENERGY));
+        QuestionGateway questions = questionFactory.apply(() -> gameState.getCurrentDay().getDayNumber());
         OpenMeteoWeatherDataAccessObject weather = new OpenMeteoWeatherDataAccessObject(
                 OpenMeteoWeatherDataAccessObject.DEFAULT_BASE_URL, new BundledWeatherDataAccessObject());
         ViewManagerModel navigation = new ViewManagerModel();
@@ -108,7 +117,7 @@ public class Main {
         MapController map = new MapController(campusMap, walker, mapModel, navigation);
 
         TitleView title = new TitleView(titleModel, continueGame,
-                () -> showGame(root, saveFile, questions, majors, "street"));
+                () -> showGame(root, saveFile, questionFactory, majors, "street"));
         ResidenceView residence = new ResidenceView(residenceModel, rest,
                 () -> map.returnTo(Building.RESIDENCE));
         ChooseMajorViewModel majorModel = new ChooseMajorViewModel();
