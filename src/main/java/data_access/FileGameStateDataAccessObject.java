@@ -119,8 +119,9 @@ public class FileGameStateDataAccessObject
         }
         try {
             JSONObject json = new JSONObject(Files.readString(file, StandardCharsets.UTF_8));
-            if (json.getInt("version") != 1 && json.getInt("version") != FORMAT_VERSION) {
-                throw new InvalidCheckpointException("Unsupported checkpoint version: " + json.getInt("version"));
+            int version = json.getInt("version");
+            if (version != 1 && version != FORMAT_VERSION) {
+                throw new InvalidCheckpointException("Unsupported checkpoint version: " + version);
             }
             GameDay day = new GameDay(json.getInt("dayNumber"), LocalDate.parse(json.getString("startDate")));
             int energy = json.getInt("energy");
@@ -136,6 +137,15 @@ public class FileGameStateDataAccessObject
                         w.getDouble("high"), w.getDouble("low"));
             }
             Major savedMajor = json.has("major") ? majorFromJson(json.getJSONObject("major")) : null;
+            if (savedMajor == null && version == 1 && json.has("majorId")) {
+                String majorId = json.getString("majorId");
+                savedMajor = UoftProgramSources.all().stream()
+                        .filter(program -> program.getId().equals(majorId))
+                        .map(UoftProgramSources.Program::getFallback)
+                        .filter(Major::isPlayable)
+                        .findFirst()
+                        .orElseThrow(() -> new InvalidCheckpointException("Unknown playable major: " + majorId));
+            }
             AcademicRecord restoredRecord = readAcademic(json.optJSONObject("academic"), savedMajor);
             // Only replace the state once everything has been read successfully.
             currentDay = day;
