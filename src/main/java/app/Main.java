@@ -3,8 +3,9 @@ package app;
 import data_access.BundledWeatherDataAccessObject;
 import data_access.CampusMapResourceLoader;
 import data_access.FileGameStateDataAccessObject;
+import data_access.HttpProgramPageClient;
 import data_access.OpenMeteoWeatherDataAccessObject;
-import data_access.InMemoryMajorCatalog;
+import data_access.UoftMajorCatalog;
 import data_access.question.HuggingFaceQuestionGateway;
 import entity.Building;
 import entity.CampusMap;
@@ -30,10 +31,13 @@ import interface_adapter.exam.ExamViewModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.util.concurrent.ExecutionException;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import use_case.continue_game.ContinueGameInteractor;
 import use_case.rest.RestInteractor;
 import use_case.choose_major.ChooseMajorInteractor;
@@ -69,12 +73,17 @@ public class Main {
     }
 
     public static JPanel createView(Path saveFile, QuestionGateway questions) {
+        return createView(saveFile, questions, new UoftMajorCatalog(new HttpProgramPageClient(), Clock.systemUTC()));
+    }
+
+    static JPanel createView(Path saveFile, QuestionGateway questions, UoftMajorCatalog majors) {
         JPanel root = new JPanel(new BorderLayout());
-        showGame(root, saveFile, questions, "title");
+        showGame(root, saveFile, questions, majors, "title");
         return root;
     }
 
-    private static void showGame(JPanel root, Path saveFile, QuestionGateway questions, String firstPage) {
+    private static void showGame(JPanel root, Path saveFile, QuestionGateway questions,
+                                 UoftMajorCatalog majors, String firstPage) {
         // New Game starts fresh in memory; the checkpoint stays unchanged.
         FileGameStateDataAccessObject gameState = new FileGameStateDataAccessObject(
                 saveFile, new GameDay(1, START_DATE), new Player(MAX_ENERGY, MAX_ENERGY));
@@ -90,15 +99,15 @@ public class Main {
                 gameState, new ContinueGamePresenter(titleModel, residenceModel, navigation)));
 
         TitleView title = new TitleView(titleModel, continueGame,
-                () -> showGame(root, saveFile, questions, "street"));
+                () -> showGame(root, saveFile, questions, majors, "street"));
         ResidenceView residence = new ResidenceView(residenceModel, rest,
                 () -> navigation.setActiveView("street"));
         ChooseMajorViewModel majorModel = new ChooseMajorViewModel();
         ChooseMajorController chooseMajor = new ChooseMajorController(new ChooseMajorInteractor(
-                InMemoryMajorCatalog.predefined(), gameState, new ChooseMajorPresenter(majorModel)));
+                majors, gameState, new ChooseMajorPresenter(majorModel)));
         ChooseMajorView registrar = new ChooseMajorView(chooseMajor, majorModel,
                 () -> navigation.setActiveView("street"));
-        chooseMajor.loadMajors();
+        Runnable openRegistrar = registrarRefresh(majors, chooseMajor, registrar);
         ClassChallengeView lecture = ClassChallengeFactory.create(gameState, questions,
                 () -> navigation.setActiveView("street"));
         ExamViewModel examModel = new ExamViewModel();
@@ -114,7 +123,7 @@ public class Main {
         GameView game = new GameView(title, residence, navigation, registrar, lecture, exam, street);
         navigation.addPropertyChangeListener(event -> {
             switch (navigation.getActiveView()) {
-                case "registrar": chooseMajor.loadMajors(); break;
+                case "registrar": openRegistrar.run(); break;
                 case "lecture": lecture.refresh(); break;
                 case "exam": exam.refresh(); break;
                 case "residence": refreshResidence(gameState, residenceModel); break;
@@ -129,6 +138,46 @@ public class Main {
         root.add(game, BorderLayout.CENTER);
         root.revalidate();
         root.repaint();
+    }
+
+    private static Runnable registrarRefresh(UoftMajorCatalog majors, ChooseMajorController controller,
+                                             ChooseMajorView registrar) {
+        return new Runnable() {
+            private boolean refreshing;
+
+            @Override
+            public void run() {
+                if (refreshing) {
+                    return;
+                }
+                controller.loadMajors();
+                refreshing = true;
+                registrar.setLoading(true);
+                new SwingWorker<Void, Void>() {
+                    @Override
+                    protected Void doInBackground() {
+                        majors.refresh();
+                        return null;
+                    }
+
+                    @Override
+                    protected void done() {
+                        try {
+                            get();
+                        } catch (InterruptedException exception) {
+                            Thread.currentThread().interrupt();
+                        } catch (ExecutionException exception) {
+                            System.getLogger(Main.class.getName()).log(System.Logger.Level.WARNING,
+                                    "Could not refresh the major catalogue.", exception.getCause());
+                        } finally {
+                            controller.loadMajors();
+                            registrar.setLoading(false);
+                            refreshing = false;
+                        }
+                    }
+                }.execute();
+            }
+        };
     }
 
     private static void refreshResidence(FileGameStateDataAccessObject state, RestViewModel model) {
