@@ -42,7 +42,7 @@ class MapControllerTest {
 
     @Test
     void tickMovesTheWalkerInTheViewModel() {
-        controller.tick(1, 0, 0.5);
+        controller.tick(1, 0, 0.4);
         assertEquals(6 * T + 2 * T, viewModel.getWalkerX(), 1e-6);
         assertEquals(3 * T, viewModel.getWalkerY(), 1e-6);
     }
