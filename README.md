@@ -361,6 +361,8 @@ reads the same Open-Meteo data saved in `src/main/resources/weather/toronto-weat
 ---
 ## Design Diagrams
 ### UML Class Diagram
+
+- [UC1 — Choose and Confirm a Major](docs/uml/uc1-class-diagram.puml)
 - [UC2 architecture and interaction sequence](docs/uc2-integration.md)
 - [US4 — Rest, Start a New Day, and Save Progress](docs/uml/us4-class-diagram.puml)
 

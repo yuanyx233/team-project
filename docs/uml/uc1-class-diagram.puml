@@ -1,0 +1,96 @@
+@startuml uc1-class-diagram
+title UC1 — Choose and Confirm a Major
+skinparam classAttributeIconSize 0
+hide empty members
+
+package view {
+  class ChooseMajorView {
+    + setLoading(loading: boolean): void
+  }
+}
+
+package interface_adapter.choose_major {
+  class ChooseMajorController {
+    + loadMajors(): void
+    + preview(id: String): void
+    + confirm(id: String): void
+    + cancel(): void
+  }
+  class ChooseMajorPresenter {
+    + present(output: ChooseMajorOutputData): void
+    + presentError(message: String): void
+  }
+  class ChooseMajorViewModel {
+    + getState(): ChooseMajorState
+    + setState(state: ChooseMajorState): void
+  }
+  class ChooseMajorState
+}
+
+package use_case.choose_major {
+  interface ChooseMajorInputBoundary {
+    + loadMajors(): void
+    + preview(input: ChooseMajorInputData): void
+    + confirm(input: ChooseMajorInputData): void
+    + cancel(): void
+  }
+  interface ChooseMajorOutputBoundary
+  interface MajorCatalogDataAccessInterface {
+    + getMajors(): List<Major>
+    + findById(id: String): Optional<Major>
+  }
+  interface AcademicRecordAccess {
+    + getAcademicRecord(): AcademicRecord
+  }
+  class ChooseMajorInteractor
+}
+
+package data_access {
+  class UoftMajorCatalog {
+    + refresh(): void
+  }
+  interface ProgramPageClient
+  class HttpProgramPageClient
+  class FileGameStateDataAccessObject {
+    + getAcademicRecord(): AcademicRecord
+    + saveCheckpoint(): void
+    + loadCheckpoint(): void
+  }
+}
+
+package entity {
+  class AcademicRecord {
+    + hasConfirmedMajor(): boolean
+    + confirmMajor(major: Major): void
+  }
+  class Major {
+    + isPlayable(): boolean
+    + getCourses(): List<Course>
+  }
+  class Course
+  class CourseProgress
+}
+
+ChooseMajorView --> ChooseMajorController
+ChooseMajorView --> ChooseMajorViewModel
+ChooseMajorController --> ChooseMajorInputBoundary
+ChooseMajorInteractor ..|> ChooseMajorInputBoundary
+ChooseMajorInteractor --> ChooseMajorOutputBoundary
+ChooseMajorInteractor --> MajorCatalogDataAccessInterface
+ChooseMajorInteractor --> AcademicRecordAccess
+ChooseMajorInteractor ..> AcademicRecord : confirms major
+
+ChooseMajorPresenter ..|> ChooseMajorOutputBoundary
+ChooseMajorPresenter --> ChooseMajorViewModel
+ChooseMajorViewModel --> ChooseMajorState
+
+UoftMajorCatalog ..|> MajorCatalogDataAccessInterface
+UoftMajorCatalog --> ProgramPageClient : fetches official titles
+HttpProgramPageClient ..|> ProgramPageClient
+FileGameStateDataAccessObject ..|> AcademicRecordAccess
+FileGameStateDataAccessObject --> "1" AcademicRecord : saves and restores
+
+AcademicRecord --> "0..1" Major : confirmed major
+AcademicRecord *-- "0..*" CourseProgress : assigned progress
+Major --> "0..*" Course : predefined courses
+@enduml
