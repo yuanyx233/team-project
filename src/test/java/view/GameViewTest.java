@@ -158,11 +158,25 @@ class GameViewTest {
     }
 
     private JButton button(Container page, String text) {
-        for (Component component : page.getComponents()) {
+        JButton match = findButton(page, text);
+        if (match == null) {
+            throw new AssertionError("Button not found: " + text);
+        }
+        return match;
+    }
+
+    private JButton findButton(Container parent, String text) {
+        for (Component component : parent.getComponents()) {
             if (component instanceof JButton && text.equals(((JButton) component).getText())) {
                 return (JButton) component;
             }
+            if (component instanceof Container) {
+                JButton match = findButton((Container) component, text);
+                if (match != null) {
+                    return match;
+                }
+            }
         }
-        throw new AssertionError("Button not found: " + text);
+        return null;
     }
 }

@@ -1,6 +1,8 @@
 package data_access;
 
+import entity.AcademicRecord;
 import entity.DailyWeather;
+import entity.Major;
 import entity.GameDay;
 import entity.Player;
 import entity.WeatherCondition;
@@ -21,7 +23,6 @@ import java.time.LocalDate;
 
 /**
  * Holds the current game state and saves it to / loads it from a JSON checkpoint file.
- * Only completed progress is saved; the academic record is to be added once the team's entities exist.
  */
 public class FileGameStateDataAccessObject
         implements RestGameStateDataAccessInterface, ContinueGameDataAccessInterface {
@@ -31,6 +32,7 @@ public class FileGameStateDataAccessObject
     private GameDay currentDay;
     private Player player;
     private DailyWeather currentWeather;
+    private AcademicRecord academicRecord = new AcademicRecord();
 
     /**
      * @param file where the checkpoint is stored
@@ -51,6 +53,9 @@ public class FileGameStateDataAccessObject
                 .put("startDate", currentDay.getStartDate().toString())
                 .put("energy", player.getEnergy())
                 .put("maxEnergy", player.getMaxEnergy());
+        if (academicRecord.hasConfirmedMajor()) {
+            json.put("majorId", academicRecord.getSelectedMajor().getId());
+        }
         if (currentWeather != null) {
             json.put("weather", new JSONObject()
                     .put("date", currentWeather.getDate().toString())
@@ -96,13 +101,29 @@ public class FileGameStateDataAccessObject
                         WeatherCondition.valueOf(w.getString("condition")),
                         w.getDouble("high"), w.getDouble("low"));
             }
+            AcademicRecord restoredRecord = new AcademicRecord();
+            if (json.has("majorId")) {
+                String majorId = json.getString("majorId");
+                Major major = UoftProgramSources.all().stream()
+                        .filter(program -> program.getId().equals(majorId))
+                        .map(UoftProgramSources.Program::getFallback)
+                        .filter(Major::isPlayable)
+                        .findFirst()
+                        .orElseThrow(() -> new InvalidCheckpointException("Unknown playable major: " + majorId));
+                restoredRecord.confirmMajor(major);
+            }
             // Only replace the state once everything has been read successfully.
             currentDay = day;
             player = new Player(energy, maxEnergy);
             currentWeather = weather;
+            academicRecord = restoredRecord;
         } catch (IOException | JSONException | DateTimeException | IllegalArgumentException e) {
             throw new InvalidCheckpointException("Checkpoint is damaged: " + e.getMessage(), e);
         }
+    }
+
+    public AcademicRecord getAcademicRecord() {
+        return academicRecord;
     }
 
     @Override

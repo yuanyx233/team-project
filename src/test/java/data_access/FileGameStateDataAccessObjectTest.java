@@ -32,12 +32,15 @@ class FileGameStateDataAccessObjectTest {
         original.setCurrentDay(new GameDay(3, START));
         original.getPlayer().restoreEnergyToPercent(0);
         original.setCurrentWeather(new DailyWeather(START.plusDays(2), WeatherCondition.SNOW, -1.5, -7.0));
+        original.getAcademicRecord().confirmMajor(InMemoryMajorCatalog.predefined().findById("cs").orElseThrow());
         original.saveCheckpoint();
 
         FileGameStateDataAccessObject loaded = newGame(file);
         assertTrue(loaded.hasCheckpoint());
         loaded.loadCheckpoint();
 
+        assertEquals("cs", loaded.getAcademicRecord().getSelectedMajor().getId());
+        assertTrue(loaded.getAcademicRecord().getCourseProgress().containsKey("CS101"));
         assertEquals(3, loaded.getCurrentDay().getDayNumber());
         assertEquals(START, loaded.getCurrentDay().getStartDate());
         assertEquals(100, loaded.getPlayer().getEnergy());
@@ -57,6 +60,7 @@ class FileGameStateDataAccessObjectTest {
         loaded.loadCheckpoint();
 
         assertNull(loaded.getCurrentWeather());
+        assertFalse(loaded.getAcademicRecord().hasConfirmedMajor());
     }
 
     @Test
