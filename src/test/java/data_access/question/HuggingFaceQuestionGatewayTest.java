@@ -5,6 +5,9 @@ import java.io.IOException;
 import java.net.http.HttpTimeoutException;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import use_case.question.QuestionLoadException;
 import use_case.question.QuestionPurpose;
@@ -62,6 +65,30 @@ class HuggingFaceQuestionGatewayTest {
             QuestionLoadException exception = assertThrows(QuestionLoadException.class,
                     () -> gateway.getQuestions(QuestionTopic.ECOLOGY, QuestionPurpose.PRACTICE, 3));
             assertSame(failure, exception.getCause());
+        }
+    }
+
+    @Test void advancingTheGameDayChangesTheSetWithoutOverlappingThePreviousDay() throws Exception {
+        for (QuestionTopic topic : QuestionTopic.values()) {
+            for (QuestionPurpose purpose : QuestionPurpose.values()) {
+                MmluSelection selection = MmluSelection.forCourse(topic, purpose);
+                int count = purpose == QuestionPurpose.EXAM ? 5 : 3;
+                AtomicInteger day = new AtomicInteger(1);
+                HuggingFaceQuestionGateway gateway = new HuggingFaceQuestionGateway(
+                        uri -> fixture(selection), day::get);
+                Set<String> previous = Set.of();
+                Set<Set<String>> daysSeen = new HashSet<>();
+                // Include the first wrap around the end of the pool.
+                for (int number = 1; number <= 5; number++) {
+                    day.set(number);
+                    Set<String> ids = gateway.getQuestions(topic, purpose, count).stream()
+                            .map(Question::getId).collect(Collectors.toSet());
+                    assertEquals(count, ids.size());
+                    assertTrue(java.util.Collections.disjoint(previous, ids), topic + " " + purpose + " day " + number);
+                    assertTrue(daysSeen.add(ids), "An entire set repeated for " + topic + " " + purpose);
+                    previous = ids;
+                }
+            }
         }
     }
 

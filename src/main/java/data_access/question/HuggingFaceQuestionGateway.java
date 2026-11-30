@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.IntSupplier;
 import use_case.question.QuestionGateway;
 import use_case.question.QuestionLoadException;
 import use_case.question.QuestionPurpose;
@@ -23,14 +24,24 @@ import use_case.question.QuestionTopic;
 public final class HuggingFaceQuestionGateway implements QuestionGateway {
     private static final String ENDPOINT = "https://datasets-server.huggingface.co/rows";
     private final QuestionHttpClient http;
+    private final IntSupplier dayNumber;
     private final Gson gson = new GsonBuilder().setStrictness(Strictness.STRICT).create();
 
     public HuggingFaceQuestionGateway() {
-        this(new JdkQuestionHttpClient());
+        this(() -> 1);
+    }
+
+    public HuggingFaceQuestionGateway(IntSupplier dayNumber) {
+        this(new JdkQuestionHttpClient(), dayNumber);
     }
 
     public HuggingFaceQuestionGateway(QuestionHttpClient http) {
+        this(http, () -> 1);
+    }
+
+    HuggingFaceQuestionGateway(QuestionHttpClient http, IntSupplier dayNumber) {
         this.http = Objects.requireNonNull(http);
+        this.dayNumber = Objects.requireNonNull(dayNumber);
     }
 
     @Override
@@ -39,10 +50,11 @@ public final class HuggingFaceQuestionGateway implements QuestionGateway {
         Objects.requireNonNull(topic);
         Objects.requireNonNull(purpose);
         MmluSelection selection = MmluSelection.forCourse(topic, purpose);
-        if (count < 1 || count > selection.rows.size()) {
+        if (count < 1 || count > selection.maxQuestions) {
             throw new IllegalArgumentException(purpose + " supports 1 to "
-                    + selection.rows.size() + " questions per course");
+                    + selection.maxQuestions + " questions per course");
         }
+        List<Integer> wanted = selection.rowsForDay(dayNumber.getAsInt(), count);
         URI uri = URI.create(ENDPOINT + "?dataset=cais%2Fmmlu&config=" + selection.subject
                 + "&split=test&offset=" + selection.offset + "&length=50");
         final String body;
@@ -58,7 +70,7 @@ public final class HuggingFaceQuestionGateway implements QuestionGateway {
                     + "and retry; no offline questions are available.", exception);
         }
         try {
-            return parse(body, selection, count);
+            return parse(body, selection, wanted);
         }
         catch (RuntimeException exception) {
             throw new QuestionLoadException("The question service returned incomplete or invalid data. "
@@ -66,7 +78,7 @@ public final class HuggingFaceQuestionGateway implements QuestionGateway {
         }
     }
 
-    private List<Question> parse(String body, MmluSelection selection, int count) {
+    private List<Question> parse(String body, MmluSelection selection, List<Integer> wanted) {
         JsonObject root = gson.fromJson(body, JsonObject.class);
         JsonElement partial = root.get("partial");
         if (partial == null || !partial.isJsonPrimitive() || !partial.getAsJsonPrimitive().isBoolean()
@@ -74,7 +86,6 @@ public final class HuggingFaceQuestionGateway implements QuestionGateway {
             throw new IllegalArgumentException("Expected a complete response");
         }
         Map<Integer, Question> questions = new HashMap<>();
-        List<Integer> wanted = selection.rows.subList(0, count);
         for (JsonElement element : root.getAsJsonArray("rows")) {
             JsonObject entry = element.getAsJsonObject();
             int index = integer(entry.get("row_idx"));
