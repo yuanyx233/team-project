@@ -9,6 +9,7 @@ import data_access.UoftMajorCatalog;
 import data_access.question.HuggingFaceQuestionGateway;
 import entity.Building;
 import entity.CampusMap;
+import entity.DailyWeather;
 import entity.GameDay;
 import entity.Player;
 import entity.Walker;
@@ -98,27 +99,29 @@ public class Main {
         ContinueGameController continueGame = new ContinueGameController(new ContinueGameInteractor(
                 gameState, new ContinueGamePresenter(titleModel, residenceModel, navigation)));
 
-        TitleView title = new TitleView(titleModel, continueGame,
-                () -> showGame(root, saveFile, questions, majors, "street"));
-        ResidenceView residence = new ResidenceView(residenceModel, rest,
-                () -> navigation.setActiveView("street"));
-        ChooseMajorViewModel majorModel = new ChooseMajorViewModel();
-        ChooseMajorController chooseMajor = new ChooseMajorController(new ChooseMajorInteractor(
-                majors, gameState, new ChooseMajorPresenter(majorModel)));
-        ChooseMajorView registrar = new ChooseMajorView(chooseMajor, majorModel,
-                () -> navigation.setActiveView("street"));
-        Runnable openRegistrar = registrarRefresh(majors, chooseMajor, registrar);
-        ClassChallengeView lecture = ClassChallengeFactory.create(gameState, questions,
-                () -> navigation.setActiveView("street"));
-        ExamViewModel examModel = new ExamViewModel();
-        ExamView exam = new ExamView(new ExamController(new ExamInteractor(gameState, questions,
-                new ExamPresenter(examModel))), examModel, () -> navigation.setActiveView("street"));
         // The walkable St. George map is the "street" page; the player starts outside the residence.
+        // Leaving a building puts the player back outside that building's door.
         MapViewModel mapModel = new MapViewModel();
         CampusMap campusMap = CampusMapResourceLoader.load(CampusMapResourceLoader.DEFAULT_MAP);
         Walker walker = new Walker(0, 0);
         walker.placeBelow(campusMap.doorOf(Building.RESIDENCE));
         MapController map = new MapController(campusMap, walker, mapModel, navigation);
+
+        TitleView title = new TitleView(titleModel, continueGame,
+                () -> showGame(root, saveFile, questions, majors, "street"));
+        ResidenceView residence = new ResidenceView(residenceModel, rest,
+                () -> map.returnTo(Building.RESIDENCE));
+        ChooseMajorViewModel majorModel = new ChooseMajorViewModel();
+        ChooseMajorController chooseMajor = new ChooseMajorController(new ChooseMajorInteractor(
+                majors, gameState, new ChooseMajorPresenter(majorModel)));
+        ChooseMajorView registrar = new ChooseMajorView(chooseMajor, majorModel,
+                () -> map.returnTo(Building.REGISTRAR));
+        Runnable openRegistrar = registrarRefresh(majors, chooseMajor, registrar);
+        ClassChallengeView lecture = ClassChallengeFactory.create(gameState, questions,
+                () -> map.returnTo(Building.LECTURE_HALL));
+        ExamViewModel examModel = new ExamViewModel();
+        ExamView exam = new ExamView(new ExamController(new ExamInteractor(gameState, questions,
+                new ExamPresenter(examModel))), examModel, () -> map.returnTo(Building.EXAM_CENTRE));
         MapView street = new MapView(mapModel, map, () -> navigation.setActiveView("title"));
         GameView game = new GameView(title, residence, navigation, registrar, lecture, exam, street);
         navigation.addPropertyChangeListener(event -> {
@@ -133,6 +136,9 @@ public class Main {
         residenceModel.setState(ResidenceFormat.day(1, START_DATE), ResidenceFormat.noWeather(),
                 ResidenceFormat.energy(MAX_ENERGY, MAX_ENERGY));
         navigation.setActiveView(firstPage);
+        if ("street".equals(firstPage)) {
+            loadFirstDayWeather(gameState, weather, residenceModel);
+        }
 
         root.removeAll();
         root.add(game, BorderLayout.CENTER);
@@ -140,6 +146,23 @@ public class Main {
         root.repaint();
     }
 
+    /** A new game fetches Day 1 weather off the UI thread so the residence shows it, not "Weather: -". */
+    private static void loadFirstDayWeather(FileGameStateDataAccessObject state,
+                                            OpenMeteoWeatherDataAccessObject weather, RestViewModel model) {
+        Thread loader = new Thread(() -> {
+            DailyWeather today = weather.getWeather(START_DATE);
+            SwingUtilities.invokeLater(() -> {
+                // Skip if the player already rested past Day 1 while the weather was loading.
+                if (state.getCurrentWeather() == null && state.getCurrentDay().getDayNumber() == 1) {
+                    state.setCurrentWeather(today);
+                    refreshResidence(state, model);
+                }
+            });
+        }, "day-one-weather");
+        loader.setDaemon(true);
+        loader.start();
+    }
+  
     private static Runnable registrarRefresh(UoftMajorCatalog majors, ChooseMajorController controller,
                                              ChooseMajorView registrar) {
         return new Runnable() {

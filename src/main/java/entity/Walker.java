@@ -11,8 +11,8 @@ public class Walker {
     public static final int TILE_SIZE = 16;
     public static final int HITBOX_WIDTH = 12;
     public static final int HITBOX_HEIGHT = 8;
-    /** Walking speed in map pixels per second (4 tiles per second). */
-    public static final double SPEED = 4.0 * TILE_SIZE;
+    /** Walking speed in map pixels per second (5 tiles per second). */
+    public static final double SPEED = 5.0 * TILE_SIZE;
 
     private static final double EPS = 1e-9;
     /** Largest distance moved per collision step, so the walker never skips over a tile. */

@@ -117,6 +117,50 @@ class GameViewTest {
         });
     }
 
+    @Test
+    void leavingABuildingPlacesThePlayerOutsideItsDoor() throws Exception {
+        AtomicReference<GameView> current = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            JPanel root = Main.createView(directory.resolve("checkpoint.json"));
+            button(currentPage((GameView) root.getComponent(0)), "New Game").doClick();
+            current.set((GameView) root.getComponent(0));
+            MapView street = (MapView) currentPage(current.get());
+            street.walk(0, -1, 0.2);
+            street.interact();
+            assertEquals("residence", currentPage(current.get()).getName());
+        });
+        waitFor(() -> button(currentPage(current.get()), "Back to Street").isEnabled());
+        SwingUtilities.invokeAndWait(() -> button(currentPage(current.get()), "Back to Street").doClick());
+        waitFor(() -> "street".equals(currentPage(current.get()).getName()));
+        SwingUtilities.invokeAndWait(() -> {
+            // Standing outside the door, pressing E must not re-enter the building.
+            ((MapView) currentPage(current.get())).interact();
+            assertEquals("street", currentPage(current.get()).getName());
+        });
+    }
+
+    @Test
+    void newGameShowsDayOneWeatherAtTheResidence() throws Exception {
+        AtomicReference<GameView> current = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            JPanel root = Main.createView(directory.resolve("checkpoint.json"));
+            button(currentPage((GameView) root.getComponent(0)), "New Game").doClick();
+            current.set((GameView) root.getComponent(0));
+            MapView street = (MapView) currentPage(current.get());
+            street.walk(0, -1, 0.2);
+            street.interact();
+            assertEquals("residence", currentPage(current.get()).getName());
+        });
+        // Day 1 weather is fetched in the background (API, or the bundled copy when offline).
+        AtomicBoolean shown = new AtomicBoolean();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!shown.get() && System.nanoTime() < deadline) {
+            SwingUtilities.invokeAndWait(() -> shown.set(hasText(currentPage(current.get()), "°C")));
+            if (!shown.get()) { Thread.sleep(50); }
+        }
+        assertTrue(shown.get(), "Day 1 weather was not shown");
+    }
+
     private void waitFor(java.util.function.BooleanSupplier condition) throws Exception {
         AtomicBoolean ready = new AtomicBoolean();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);

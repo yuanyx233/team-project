@@ -20,9 +20,9 @@ class WalkerTest {
             ".........."));
 
     @Test
-    void walksFourTilesPerSecond() {
+    void walksFiveTilesPerSecond() {
         Walker walker = new Walker(2 * T, 2 * T);
-        walker.move(1, 0, 0.5, MAP);
+        walker.move(1, 0, 0.4, MAP);
         assertEquals(2 * T + 2 * T, walker.getFootX(), EPS);
         assertEquals(2 * T, walker.getFootY(), EPS);
     }
