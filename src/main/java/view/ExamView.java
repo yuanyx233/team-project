@@ -27,6 +27,9 @@ import javax.swing.SwingWorker;
 import use_case.exam.ExamOutputData.Stage;
 
 public final class ExamView extends JPanel {
+    // Leave space for the radio control and scrollbar at the game's minimum width.
+    private static final int ANSWER_TEXT_WIDTH = 470;
+
     private final ExamController controller;
     private final ExamViewModel model;
     private final Runnable backToStreet;
@@ -171,7 +174,10 @@ public final class ExamView extends JPanel {
         ButtonGroup answers = new ButtonGroup();
         for (int i = 0; i < state.options.size(); i++) {
             final int index = i;
-            JRadioButton option = new JRadioButton((char) ('A' + i) + ". " + state.options.get(i));
+            String answer = (char) ('A' + i) + ". " + state.options.get(i);
+            JRadioButton option = new JRadioButton(wrappedAnswer(answer));
+            option.setAlignmentX(Component.LEFT_ALIGNMENT);
+            option.getAccessibleContext().setAccessibleName(answer);
             option.setName("exam.answer." + i);
             option.setSelected(selectedAnswer == i);
             option.setEnabled(state.stage == Stage.QUESTION && i != state.eliminatedOption);
@@ -180,8 +186,13 @@ public final class ExamView extends JPanel {
             question.add(option);
         }
         if (!state.feedback.isBlank()) { question.add(text(state.feedback, 2)); }
-        if (state.shieldActive) { question.add(new JLabel("Shield ready: blocks your next wrong answer.")); }
-        body.add(new JScrollPane(question), BorderLayout.CENTER);
+        if (state.shieldActive) {
+            JLabel shieldStatus = new JLabel("Shield ready: blocks your next wrong answer.");
+            shieldStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
+            question.add(shieldStatus);
+        }
+        body.add(new JScrollPane(question, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
 
         JPanel actions = new JPanel();
         JButton hint = new JButton("Hint");
@@ -214,12 +225,19 @@ public final class ExamView extends JPanel {
         return bar;
     }
 
+    private static String wrappedAnswer(String answer) {
+        String escaped = answer.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>");
+        return "<html><div style='width: " + ANSWER_TEXT_WIDTH + "px'>" + escaped + "</div></html>";
+    }
+
     private JTextArea text(String value, int rows) {
         JTextArea text = new JTextArea(value, rows, 30);
         text.setEditable(false);
         text.setLineWrap(true);
         text.setWrapStyleWord(true);
         text.setOpaque(false);
+        text.setAlignmentX(Component.LEFT_ALIGNMENT);
         text.setMaximumSize(new Dimension(Integer.MAX_VALUE, text.getPreferredSize().height));
         return text;
     }
