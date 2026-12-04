@@ -1,0 +1,92 @@
+@startuml uc1-sequence-diagram
+title UC1 — Browse, Confirm, and Save a Major
+hide footbox
+
+actor Player
+participant "MapController / Main" as Navigation
+participant ChooseMajorView as View
+participant ChooseMajorController as Controller
+participant ChooseMajorInteractor as Interactor
+participant UoftMajorCatalog as Catalog
+participant "U of T Academic Calendar" as Calendar
+participant ChooseMajorPresenter as Presenter
+participant ChooseMajorViewModel as Model
+participant AcademicRecord as Record
+participant RestInteractor as Rest
+participant ContinueGameInteractor as Continue
+participant FileGameStateDataAccessObject as State
+database "checkpoint.json" as Checkpoint
+
+Player -> Navigation: Enter Registrar's Office
+Navigation -> Controller: loadMajors()
+Controller -> Interactor: loadMajors()
+Interactor -> State: getAcademicRecord()
+Interactor -> Catalog: getMajors()
+Interactor -> Presenter: present(current majors and confirmed major)
+Presenter -> Model: setState(...)
+Model -> View: notify state change
+Navigation -> View: setLoading(true)
+
+group Catalogue refresh on a SwingWorker
+  Navigation -> Catalog: refresh()
+  opt Cached data needs refreshing
+    loop Each of eight configured program pages
+      Catalog -> Calendar: Fetch HTML via HttpProgramPageClient
+      alt Valid program heading
+        Calendar --> Catalog: HTML
+        Catalog -> Catalog: Extract title using Jsoup
+      else Request or parsing fails
+        Catalog -> Catalog: Use bundled entry for this program
+      end
+    end
+  end
+end
+
+group SwingWorker completion on the Swing event thread
+  Navigation -> Controller: loadMajors()
+  Controller -> Interactor: loadMajors()
+  Interactor -> Catalog: getMajors()
+  Interactor -> Presenter: present(refreshed catalogue and current selection)
+  Presenter -> Model: setState(...)
+  Model -> View: render updated majors and source labels
+  Navigation -> View: setLoading(false)
+end
+
+opt Player has no confirmed major
+  Player -> View: Select a major
+  View -> Controller: preview(id)
+  Controller -> Interactor: preview(input)
+  Interactor -> Catalog: findById(id)
+  Interactor -> Presenter: present(preview)
+  Presenter -> Model: setState(...)
+  Model -> View: show course preview or unavailable message
+
+  opt Player clicks Confirm Major for a playable major
+    Player -> View: Click Confirm Major
+    View -> Controller: confirm(id)
+    Controller -> Interactor: confirm(input)
+    Interactor -> State: getAcademicRecord()
+    Interactor -> Catalog: findById(id)
+    Interactor -> Record: confirmMajor(major)
+    Record -> Record: Initialize progress for assigned courses
+    Interactor -> Presenter: present(confirmed selection)
+    Presenter -> Model: setState(...)
+    Model -> View: Show confirmed major and disable selection
+  end
+end
+
+group Later, on successful Rest and Continue
+  Player -> Rest: Confirm Rest at Residence
+  Rest -> State: saveCheckpoint()
+  State -> Checkpoint: Write major and academic progress
+  Player -> Continue: Choose Continue on the title screen
+  Continue -> State: loadCheckpoint()
+  State -> Checkpoint: Read checkpoint
+  Checkpoint --> State: Saved major and course progress
+  State -> State: Restore academic record
+  note over View, State
+    The next visit to the Registrar reads
+    the restored record and shows the confirmed major.
+  end note
+end
+@enduml
