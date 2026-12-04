@@ -324,6 +324,17 @@ Represents one game day's weather: the real date, the game condition (clear, clo
 ---
 ## API Usage
 
+**UC1 Web Data Source** — [U of T Arts & Science Academic Calendar](https://artsci.calendar.utoronto.ca/)
+
+**How it is used.** When the player opens the Registrar’s Office, `UoftMajorCatalog` refreshes in the
+background. It fetches eight predefined St. George program pages over HTTP and uses Jsoup to extract
+their official program titles from the HTML. Computer Science, Biology, and History are playable.
+Course assignments and game descriptions are defined locally.
+
+**Fallback.** If a page is unavailable, times out, or has an unexpected title, the catalog uses the
+bundled entry for that program. The Registrar labels each entry with its data source so players can
+see whether the title came from the calendar or the local fallback.
+
 **US2/US3 API:** [Hugging Face Datasets API](https://huggingface.co/docs/dataset-viewer/index) with the
 [MMLU dataset](https://huggingface.co/datasets/cais/mmlu)
 
@@ -368,6 +379,8 @@ reads the same Open-Meteo data saved in `src/main/resources/weather/toronto-weat
 
 ### Sequence Diagrams
 
+- [UC1 — Browse, Confirm, and Save a Major](docs/uml/uc1-sequence-diagram.puml)
+
 ---
 ## How to Run
 Use JDK 11 or newer and Maven 3.9.x.
@@ -396,6 +409,5 @@ and [UC3 integration notes](docs/uc3-integration.md) for the Boss battle wiring.
 
 ---
 ## Notes
-[Any additional notes.]
 
 **Art credits.** The player and the students on the map are composed in Java (`view.map.CharacterSheet`) from [32-pixel Human Sprites](https://opengameart.org/node/20859) by cyanowl (CC0), bundled unchanged in `src/main/resources/characters/` with a `CREDITS.md`. Skin tone, hair, clothing colours, backpack and cap are varied in code; the side view uses the pack's smooth side-walk strip, dressed in code.
