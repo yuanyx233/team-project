@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.exam.ExamController;
 import interface_adapter.exam.ExamViewModel;
+import interface_adapter.exam.ExamViewModel.Screen;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -24,7 +25,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import use_case.exam.ExamOutputData.Stage;
 
 public final class ExamView extends JPanel {
     // Leave space for the radio control and scrollbar at the game's minimum width.
@@ -69,7 +69,7 @@ public final class ExamView extends JPanel {
         if (busy) { return; }
         ExamViewModel.State state = model.getState();
         boolean active = state != null && !state.finished
-                && (state.stage == Stage.QUESTION || state.stage == Stage.FEEDBACK);
+                && (state.stage == Screen.QUESTION || state.stage == Screen.FEEDBACK);
         if (active && JOptionPane.showConfirmDialog(this,
                 "Leave the exam? Spent energy will not be refunded. No grade will be recorded.",
                 "Leave exam", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
@@ -111,19 +111,19 @@ public final class ExamView extends JPanel {
         message.setText(busy ? "Loading..." : model.getError().isBlank() ? " " : model.getError());
         body.removeAll();
         back.setEnabled(!busy);
-        if (state.stage == Stage.LEFT) {
+        if (state.stage == Screen.LEFT) {
             if (!busy && lastLeft != state) {
                 lastLeft = state;
                 backToStreet.run();
             }
-        } else if (state.stage == Stage.COURSES) {
+        } else if (state.stage == Screen.COURSES) {
             showCourses(state);
-        } else if (state.stage == Stage.CONFIRM) {
+        } else if (state.stage == Screen.CONFIRM) {
             body.add(text(state.courseName + "\n\n" + state.instructions, 8), BorderLayout.CENTER);
             JButton start = new JButton("Start Boss Battle");
             start.addActionListener(event -> run(() -> controller.start(state.courseId)));
             body.add(start, BorderLayout.SOUTH);
-        } else if (state.stage == Stage.RESULT) {
+        } else if (state.stage == Screen.RESULT) {
             body.add(text(state.courseName + "\n\n" + state.result, 8), BorderLayout.CENTER);
             JButton courses = new JButton("Other Courses");
             courses.addActionListener(event -> refresh());
@@ -180,7 +180,7 @@ public final class ExamView extends JPanel {
             option.getAccessibleContext().setAccessibleName(answer);
             option.setName("exam.answer." + i);
             option.setSelected(selectedAnswer == i);
-            option.setEnabled(state.stage == Stage.QUESTION && i != state.eliminatedOption);
+            option.setEnabled(state.stage == Screen.QUESTION && i != state.eliminatedOption);
             option.addActionListener(event -> selectedAnswer = index);
             answers.add(option);
             question.add(option);
@@ -196,18 +196,18 @@ public final class ExamView extends JPanel {
 
         JPanel actions = new JPanel();
         JButton hint = new JButton("Hint");
-        hint.setEnabled(state.stage == Stage.QUESTION && state.hintAvailable);
+        hint.setEnabled(state.stage == Screen.QUESTION && state.hintAvailable);
         hint.addActionListener(event -> run(() -> controller.hint(state.attemptId, state.questionIndex)));
         JButton shield = new JButton("Shield");
-        shield.setEnabled(state.stage == Stage.QUESTION && state.shieldAvailable);
+        shield.setEnabled(state.stage == Screen.QUESTION && state.shieldAvailable);
         shield.addActionListener(event -> run(() -> controller.shield(state.attemptId, state.questionIndex)));
         actions.add(hint);
         actions.add(shield);
-        JButton submit = new JButton(state.stage == Stage.QUESTION ? "Submit Answer"
+        JButton submit = new JButton(state.stage == Screen.QUESTION ? "Submit Answer"
                 : state.finished ? "View Result" : "Next Question");
         submit.addActionListener(event -> {
             int answer = selectedAnswer;
-            if (state.stage == Stage.QUESTION) {
+            if (state.stage == Screen.QUESTION) {
                 run(() -> controller.answer(state.attemptId, state.questionIndex, answer));
             } else {
                 run(() -> controller.next(state.attemptId, state.questionIndex));

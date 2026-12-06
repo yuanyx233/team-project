@@ -4,7 +4,7 @@ import entity.ChallengeResult;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import use_case.challenge.ChallengeCourse;
-import use_case.challenge.ChallengeOverview;
+import use_case.challenge.ChallengeSnapshot;
 import use_case.challenge.ChallengeStateException;
 import use_case.challenge.ChallengeStateGateway;
 
@@ -22,11 +22,11 @@ public final class FakeChallengeState implements ChallengeStateGateway {
 
     public synchronized void assign(ChallengeCourse course) { courses.put(course.getId(), course); }
 
-    @Override public synchronized ChallengeOverview loadOverview() {
-        return new ChallengeOverview(energy, java.util.List.copyOf(courses.values()));
+    @Override public synchronized ChallengeSnapshot loadOverview() {
+        return new ChallengeSnapshot(energy, java.util.List.copyOf(courses.values()));
     }
 
-    @Override public synchronized ChallengeOverview startChallenge(String courseId, String attemptId,
+    @Override public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId,
                                                                   int energyCost)
             throws ChallengeStateException {
         if (attemptId.equals(activeAttempt) && courseId.equals(activeCourse)) { return loadOverview(); }
@@ -42,7 +42,7 @@ public final class FakeChallengeState implements ChallengeStateGateway {
         return loadOverview();
     }
 
-    @Override public synchronized ChallengeOverview completeChallenge(String courseId, String attemptId,
+    @Override public synchronized ChallengeSnapshot completeChallenge(String courseId, String attemptId,
                                                                      ChallengeResult result)
             throws ChallengeStateException {
         if (courseId.equals(completedAttempts.get(attemptId))) { return loadOverview(); }
@@ -59,7 +59,7 @@ public final class FakeChallengeState implements ChallengeStateGateway {
         return loadOverview();
     }
 
-    @Override public synchronized ChallengeOverview abandonChallenge(String attemptId)
+    @Override public synchronized ChallengeSnapshot abandonChallenge(String attemptId)
             throws ChallengeStateException {
         if (activeAttempt != null && !attemptId.equals(activeAttempt)) {
             throw new ChallengeStateException("Another activity owns the lock.");

@@ -9,6 +9,7 @@ import entity.Question;
 import interface_adapter.exam.ExamController;
 import interface_adapter.exam.ExamPresenter;
 import interface_adapter.exam.ExamViewModel;
+import interface_adapter.exam.ExamViewModel.Screen;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Rectangle;
@@ -26,7 +27,6 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.exam.ExamInteractor;
-import use_case.exam.ExamOutputData.Stage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -135,7 +135,7 @@ class ExamViewTest {
             waitFor(() -> ready(next));
             click(next);
         }
-        waitFor(() -> model.getState().stage == Stage.RESULT && ready("Back to Street"));
+        waitFor(() -> model.getState().stage == Screen.RESULT && ready("Back to Street"));
         assertTrue(model.getState().result.contains("Grade: B"));
         assertEquals(40, state.getPlayer().getEnergy());
         assertNotNull(state.getAcademicRecord().getCourseProgress().get("CS101").getExamResult());

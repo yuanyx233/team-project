@@ -22,8 +22,9 @@ class ClassChallengeInteractorTest {
 
     private static final class Recorder implements ChallengeOutputBoundary {
         private ChallengeOutputData latest;
-        @Override public void present(ChallengeOutputData output) { latest = output; }
-        @Override public void presentError(String message) { fail(message); }
+        private String error;
+        @Override public void present(ChallengeOutputData output) { latest = output; error = null; }
+        @Override public void presentError(String message) { error = message; }
     }
 
     @BeforeEach void setUp() {
@@ -69,7 +70,7 @@ class ClassChallengeInteractorTest {
 
     @Test void completesWithImmediateFeedbackAndAwardsOnlyCorrectAnswers() throws Exception {
         command(Action.OPEN);
-        assertEquals(1, recorder.latest.overview.getCourses().size());
+        assertEquals(1, recorder.latest.courses.size());
         command(Action.SELECT);
         assertEquals(Stage.CONFIRM, recorder.latest.stage);
         assertEquals(100, state.energy);
@@ -88,7 +89,7 @@ class ClassChallengeInteractorTest {
         answer(0);
         command(Action.NEXT);
         assertEquals(Stage.RESULT, recorder.latest.stage);
-        assertEquals(2, recorder.latest.result.getPreparationPoints());
+        assertEquals(2, recorder.latest.result.preparationPoints);
         assertEquals(2, state.awardedPoints);
         assertNull(state.activeAttempt);
     }
@@ -116,11 +117,13 @@ class ClassChallengeInteractorTest {
 
     @Test void missingAnswerAndUnconfirmedLeaveDoNotAdvanceOrReleaseLock() throws Exception {
         start();
-        assertThrows(ChallengeStateException.class, () -> answer(-1));
+        answer(-1);
+        assertEquals("Select an answer before submitting.", recorder.error);
         command(Action.NEXT);
         assertEquals(Stage.QUESTION, recorder.latest.stage);
         assertEquals(0, recorder.latest.questionIndex);
-        assertThrows(ChallengeStateException.class, () -> command(Action.LEAVE));
+        command(Action.LEAVE);
+        assertTrue(recorder.error.contains("Confirm leaving"));
         assertNotNull(state.activeAttempt);
     }
 
@@ -147,7 +150,7 @@ class ClassChallengeInteractorTest {
         state.energy = 0;
         command(Action.SELECT); command(Action.START);
         assertEquals(Stage.RESULT, recorder.latest.stage);
-        assertEquals(2, recorder.latest.result.getPreparationPoints());
+        assertEquals(2, recorder.latest.result.preparationPoints);
         assertEquals(0, state.starts);
         assertEquals(0, loads);
     }
@@ -157,21 +160,23 @@ class ClassChallengeInteractorTest {
         start();
         assertEquals(0, state.energy);
         finish();
-        assertEquals(0, recorder.latest.overview.getEnergy());
+        assertEquals(0, recorder.latest.energy);
         assertEquals(2, state.awardedPoints);
     }
 
     @Test void rejectsUnassignedCoursesMissingMajorAndInsufficientEnergy() throws Exception {
-        assertThrows(ChallengeStateException.class, () -> interactor.execute(new ChallengeInputData(
-                Action.SELECT, "not-enrolled", "", 0, -1, false)));
+        interactor.execute(new ChallengeInputData(Action.SELECT, "not-enrolled", "", 0, -1, false));
+        assertTrue(recorder.error.contains("Choose a major"));
         state.energy = 19;
-        assertThrows(ChallengeStateException.class, () -> command(Action.SELECT));
+        command(Action.SELECT);
+        assertTrue(recorder.error.contains("Not enough energy"));
         assertEquals(19, state.energy);
         state = new FakeChallengeState();
         interactor = create((t, p, c) -> { fail("Do not load without enrolment"); return List.of(); });
         command(Action.OPEN);
-        assertTrue(recorder.latest.overview.getCourses().isEmpty());
-        assertThrows(ChallengeStateException.class, () -> command(Action.SELECT));
+        assertTrue(recorder.latest.courses.isEmpty());
+        command(Action.SELECT);
+        assertTrue(recorder.error.contains("Choose a major"));
     }
 
     @Test void apiFailureAndInsufficientQuestionDataNeverChargeEnergy() throws Exception {
@@ -181,7 +186,8 @@ class ClassChallengeInteractorTest {
                 (t, p, c) -> List.of(testQuestions().get(0), testQuestions().get(0), testQuestions().get(0)))) {
             interactor = create(gateway);
             command(Action.SELECT);
-            assertThrows(QuestionLoadException.class, () -> command(Action.START));
+            command(Action.START);
+            assertNotNull(recorder.error);
             assertEquals(100, state.energy);
             assertEquals(0, state.starts);
             assertNull(state.activeAttempt);
@@ -191,14 +197,16 @@ class ClassChallengeInteractorTest {
     @Test void startRevalidatesEnergyAndActivityAfterRemoteLoad() throws Exception {
         interactor = create((t, p, c) -> { state.energy = 0; return testQuestions(); });
         command(Action.SELECT);
-        assertThrows(ChallengeStateException.class, () -> command(Action.START));
+        command(Action.START);
+        assertNotNull(recorder.error);
         assertEquals(0, state.starts);
-        assertEquals(0, recorder.latest.overview.getEnergy());
+        assertEquals(0, recorder.latest.energy);
         state.energy = 100;
         state.activeAttempt = "exam-owned";
         interactor = create((t, p, c) -> testQuestions());
         command(Action.SELECT);
-        assertThrows(ChallengeStateException.class, () -> command(Action.START));
+        command(Action.START);
+        assertNotNull(recorder.error);
         assertEquals(100, state.energy);
     }
 
@@ -206,7 +214,8 @@ class ClassChallengeInteractorTest {
         start();
         answer(0); command(Action.NEXT); answer(1); command(Action.NEXT); answer(0);
         state.failCompletion = true;
-        assertThrows(ChallengeStateException.class, () -> command(Action.NEXT));
+        command(Action.NEXT);
+        assertNotNull(recorder.error);
         assertEquals(Stage.FEEDBACK, recorder.latest.stage);
         assertEquals(0, state.completions);
         assertNotNull(state.activeAttempt);

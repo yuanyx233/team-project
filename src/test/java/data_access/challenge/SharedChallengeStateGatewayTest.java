@@ -72,8 +72,9 @@ class SharedChallengeStateGatewayTest {
 
     private static final class Recorder implements ChallengeOutputBoundary {
         private ChallengeOutputData latest;
-        @Override public void present(ChallengeOutputData output) { latest = output; }
-        @Override public void presentError(String message) { fail(message); }
+        private String error;
+        @Override public void present(ChallengeOutputData output) { latest = output; error = null; }
+        @Override public void presentError(String message) { error = message; }
     }
 
     private static void command(ClassChallengeInteractor interactor, Recorder recorder,
@@ -118,7 +119,8 @@ class SharedChallengeStateGatewayTest {
         ClassChallengeInteractor interactor = new ClassChallengeInteractor(state,
                 (topic, purpose, count) -> { throw new QuestionLoadException("offline"); }, recorder);
         command(interactor, recorder, Action.SELECT, -1);
-        assertThrows(QuestionLoadException.class, () -> command(interactor, recorder, Action.START, -1));
+        command(interactor, recorder, Action.START, -1);
+        assertEquals("offline", recorder.error);
         assertEquals(100, players.get().getEnergy());
         assertFalse(players.get().hasActiveActivity());
         assertTrue(progress().getChallengeResult().isEmpty());
@@ -132,7 +134,8 @@ class SharedChallengeStateGatewayTest {
         };
         ClassChallengeInteractor interactor = new ClassChallengeInteractor(state, spendWhileLoading, recorder);
         command(interactor, recorder, Action.SELECT, -1);
-        assertThrows(ChallengeStateException.class, () -> command(interactor, recorder, Action.START, -1));
+        command(interactor, recorder, Action.START, -1);
+        assertTrue(recorder.error.contains("Not enough energy"));
         assertEquals(10, players.get().getEnergy());
         assertFalse(players.get().hasActiveActivity());
 
@@ -142,7 +145,8 @@ class SharedChallengeStateGatewayTest {
             return questions();
         }, recorder);
         command(other, recorder, Action.SELECT, -1);
-        assertThrows(ChallengeStateException.class, () -> command(other, recorder, Action.START, -1));
+        command(other, recorder, Action.START, -1);
+        assertTrue(recorder.error.contains("current challenge or exam"));
         assertEquals(100, players.get().getEnergy());
         assertTrue(players.get().finishActivity("exam"));
     }
@@ -263,7 +267,7 @@ class SharedChallengeStateGatewayTest {
         command(interactor, recorder, Action.SELECT, -1);
         command(interactor, recorder, Action.START, -1);
         assertEquals(ChallengeOutputData.Stage.RESULT, recorder.latest.stage);
-        assertEquals(2, recorder.latest.result.getPreparationPoints());
+        assertEquals(2, recorder.latest.result.preparationPoints);
         assertFalse(players.get().hasActiveActivity());
     }
 

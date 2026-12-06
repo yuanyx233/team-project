@@ -1,19 +1,41 @@
 package use_case.exam;
 
-import entity.AcademicRecord;
-import entity.Course;
-import entity.ExamBattle;
-import entity.ExamResult;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
+/** Immutable values sent to the exam presenter. */
 public final class ExamOutputData {
     public enum Stage { COURSES, CONFIRM, QUESTION, FEEDBACK, RESULT, LEFT }
 
+    public static final class CourseSummary {
+        public final String id;
+        public final String name;
+        public final boolean completed;
+
+        CourseSummary(String id, String name, boolean completed) {
+            this.id = id;
+            this.name = name;
+            this.completed = completed;
+        }
+    }
+
+    public static final class ResultSummary {
+        public final int correctCount;
+        public final int answeredCount;
+        public final boolean won;
+        public final double score;
+        public final String grade;
+
+        ResultSummary(int correctCount, int answeredCount, boolean won, double score, String grade) {
+            this.correctCount = correctCount;
+            this.answeredCount = answeredCount;
+            this.won = won;
+            this.score = score;
+            this.grade = grade;
+        }
+    }
+
     public final Stage stage;
-    public final List<Course> courses;
-    public final Set<String> completedCourses;
+    public final List<CourseSummary> courses;
     public final int energy;
     public final String courseId;
     public final String courseName;
@@ -30,31 +52,29 @@ public final class ExamOutputData {
     public final boolean shieldActive;
     public final boolean finished;
     public final String feedback;
-    public final ExamResult result;
+    public final ResultSummary result;
 
-    public ExamOutputData(Stage stage, AcademicRecord record, int energy, Course course, ExamBattle battle,
-                          String attemptId, int questionIndex, String question, List<String> options,
-                          int eliminatedOption, String feedback, ExamResult result) {
+    ExamOutputData(Stage stage, List<CourseSummary> courses, int energy, String courseId, String courseName,
+                   int preparationPoints, String attemptId, int questionIndex, String question, List<String> options,
+                   int eliminatedOption, int playerHp, int bossHp, boolean hintAvailable, boolean shieldAvailable,
+                   boolean shieldActive, boolean finished, String feedback, ResultSummary result) {
         this.stage = stage;
-        courses = record.hasConfirmedMajor() ? record.getSelectedMajor().getCourses() : List.of();
-        completedCourses = record.getCourseProgress().values().stream()
-                .filter(progress -> progress.getExamResult() != null).map(progress -> progress.getCourseId())
-                .collect(Collectors.toUnmodifiableSet());
+        this.courses = List.copyOf(courses);
         this.energy = energy;
-        courseId = course == null ? "" : course.getId();
-        courseName = course == null ? "" : course.getName();
-        preparationPoints = course == null ? 0 : record.getCourseProgress().get(courseId).getPreparationPoints();
+        this.courseId = courseId;
+        this.courseName = courseName;
+        this.preparationPoints = preparationPoints;
         this.attemptId = attemptId;
         this.questionIndex = questionIndex;
         this.question = question;
         this.options = List.copyOf(options);
         this.eliminatedOption = eliminatedOption;
-        playerHp = battle == null ? 60 : battle.getPlayerHp();
-        bossHp = battle == null ? 60 : battle.getBossHp();
-        hintAvailable = battle != null && battle.canUseHint();
-        shieldAvailable = battle != null && battle.canUseShield();
-        shieldActive = battle != null && battle.isShieldActive();
-        finished = battle != null && battle.isFinished();
+        this.playerHp = playerHp;
+        this.bossHp = bossHp;
+        this.hintAvailable = hintAvailable;
+        this.shieldAvailable = shieldAvailable;
+        this.shieldActive = shieldActive;
+        this.finished = finished;
         this.feedback = feedback;
         this.result = result;
     }

@@ -1,5 +1,6 @@
 package use_case.exam;
 
+import entity.AcademicRecord;
 import entity.Course;
 import entity.CourseProgress;
 import entity.ExamBattle;
@@ -186,9 +187,26 @@ public final class ExamInteractor implements ExamInputBoundary {
     private Question currentQuestion() { return loaded.get(questionIndex); }
 
     private void present() {
+        AcademicRecord record = state.getAcademicRecord();
+        List<ExamOutputData.CourseSummary> courses = record.hasConfirmedMajor()
+                ? record.getSelectedMajor().getCourses().stream().map(assigned -> new ExamOutputData.CourseSummary(
+                        assigned.getId(), assigned.getName(),
+                        record.getCourseProgress().get(assigned.getId()).getExamResult() != null))
+                        .collect(Collectors.toUnmodifiableList())
+                : List.of();
+        ExamOutputData.ResultSummary summary = result == null ? null : new ExamOutputData.ResultSummary(
+                result.getCorrectCount(), result.getAnsweredCount(), result.hasWon(), result.getScore(),
+                result.getGrade());
         boolean showQuestion = battle != null && (stage == Stage.QUESTION || stage == Stage.FEEDBACK);
-        output.present(new ExamOutputData(stage, state.getAcademicRecord(), state.getPlayer().getEnergy(), course,
-                battle, attemptId, questionIndex, showQuestion ? currentQuestion().getText() : "",
-                showQuestion ? currentQuestion().getOptions() : List.of(), eliminatedOption, feedback, result));
+        String courseId = course == null ? "" : course.getId();
+        CourseProgress selectedProgress = record.getCourseProgress().get(courseId);
+        output.present(new ExamOutputData(stage, courses, state.getPlayer().getEnergy(), courseId,
+                course == null ? "" : course.getName(),
+                selectedProgress == null ? 0 : selectedProgress.getPreparationPoints(),
+                attemptId, questionIndex, showQuestion ? currentQuestion().getText() : "",
+                showQuestion ? currentQuestion().getOptions() : List.of(), eliminatedOption,
+                battle == null ? 60 : battle.getPlayerHp(), battle == null ? 60 : battle.getBossHp(),
+                battle != null && battle.canUseHint(), battle != null && battle.canUseShield(),
+                battle != null && battle.isShieldActive(), battle != null && battle.isFinished(), feedback, summary));
     }
 }

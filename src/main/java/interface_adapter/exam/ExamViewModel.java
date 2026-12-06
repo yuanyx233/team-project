@@ -3,9 +3,10 @@ package interface_adapter.exam;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
-import use_case.exam.ExamOutputData.Stage;
 
 public final class ExamViewModel {
+    public enum Screen { COURSES, CONFIRM, QUESTION, FEEDBACK, RESULT, LEFT }
+
     public static final class CourseItem {
         public final String id;
         public final String label;
@@ -14,7 +15,7 @@ public final class ExamViewModel {
     }
 
     public static final class State {
-        public final Stage stage;
+        public final Screen stage;
         public final List<CourseItem> courses;
         public final String courseId;
         public final String courseName;
@@ -34,7 +35,7 @@ public final class ExamViewModel {
         public final String feedback;
         public final String result;
 
-        public State(Stage stage, List<CourseItem> courses, String courseId, String courseName,
+        public State(Screen stage, List<CourseItem> courses, String courseId, String courseName,
                      String instructions, String energy, String attemptId, int questionIndex,
                      String question, List<String> options, int eliminatedOption, int playerHp, int bossHp,
                      boolean hintAvailable, boolean shieldAvailable, boolean shieldActive, boolean finished,

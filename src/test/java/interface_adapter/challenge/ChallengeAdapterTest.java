@@ -9,7 +9,7 @@ import use_case.question.QuestionTopic;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChallengeAdapterTest {
-    @Test void controllerPresentsThrownApiErrorAndLeavesConfirmationAvailableForRetry() {
+    @Test void apiErrorIsPresentedAndLeavesConfirmationAvailableForRetry() {
         FakeChallengeState state = new FakeChallengeState();
         state.assign(new ChallengeCourse("opaque", "Ecology", QuestionTopic.ECOLOGY, null));
         ChallengeViewModel model = new ChallengeViewModel();
@@ -17,7 +17,7 @@ class ChallengeAdapterTest {
         ClassChallengeInteractor interactor = new ClassChallengeInteractor(state, (t, p, c) -> {
             throw new QuestionLoadException("No connection");
         }, presenter);
-        ChallengeController controller = new ChallengeController(interactor, presenter);
+        ChallengeController controller = new ChallengeController(interactor);
         controller.open();
         assertEquals("Energy: 100", model.getState().energy);
         assertEquals("opaque", model.getState().courses.get(0).id);

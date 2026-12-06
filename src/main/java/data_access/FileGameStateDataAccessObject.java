@@ -15,7 +15,7 @@ import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import use_case.challenge.ChallengeOverview;
+import use_case.challenge.ChallengeSnapshot;
 import use_case.challenge.ChallengeStateException;
 import use_case.challenge.ChallengeStateGateway;
 import use_case.choose_major.AcademicRecordAccess;
@@ -216,7 +216,7 @@ public class FileGameStateDataAccessObject
     }
 
     @Override
-    public synchronized ChallengeOverview loadOverview() throws ChallengeStateException {
+    public synchronized ChallengeSnapshot loadOverview() throws ChallengeStateException {
         return challenges.loadOverview();
     }
 
@@ -295,19 +295,19 @@ public class FileGameStateDataAccessObject
     }
 
     @Override
-    public synchronized ChallengeOverview startChallenge(String courseId, String attemptId, int energyCost)
+    public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
             throws ChallengeStateException {
         return challenges.startChallenge(courseId, attemptId, energyCost);
     }
 
     @Override
-    public synchronized ChallengeOverview completeChallenge(String courseId, String attemptId, ChallengeResult result)
+    public synchronized ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
             throws ChallengeStateException {
         return challenges.completeChallenge(courseId, attemptId, result);
     }
 
     @Override
-    public synchronized ChallengeOverview abandonChallenge(String attemptId) throws ChallengeStateException {
+    public synchronized ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException {
         return challenges.abandonChallenge(attemptId);
     }
 
