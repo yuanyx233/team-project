@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 import use_case.challenge.ChallengeCourse;
-import use_case.challenge.ChallengeOverview;
+import use_case.challenge.ChallengeSnapshot;
 import use_case.challenge.ChallengeStateException;
 import use_case.challenge.ChallengeStateGateway;
 import use_case.choose_major.AcademicRecordAccess;
@@ -33,17 +33,17 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
     }
 
     @Override
-    public synchronized ChallengeOverview loadOverview() throws ChallengeStateException {
+    public synchronized ChallengeSnapshot loadOverview() throws ChallengeStateException {
         return snapshot(currentState());
     }
 
     @Override
-    public synchronized ChallengeOverview startChallenge(String courseId, String attemptId, int energyCost)
+    public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
             throws ChallengeStateException {
         requireAttemptId(attemptId);
         if (energyCost < 0) { throw new ChallengeStateException("Energy cost cannot be negative."); }
         State state = currentState();
-        ChallengeOverview before = snapshot(state);
+        ChallengeSnapshot before = snapshot(state);
         Attempt previous = attempts.get(attemptId);
         if (previous != null) {
             requireSameState(previous, state, courseId);
@@ -77,16 +77,16 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
                 attempts.put(attemptId, new Attempt(state, courseId));
             }
         }
-        return new ChallengeOverview(state.player.getEnergy(), before.getCourses());
+        return new ChallengeSnapshot(state.player.getEnergy(), before.getCourses());
     }
 
     @Override
-    public synchronized ChallengeOverview completeChallenge(String courseId, String attemptId,
+    public synchronized ChallengeSnapshot completeChallenge(String courseId, String attemptId,
                                                             ChallengeResult result)
             throws ChallengeStateException {
         if (result == null) { throw new ChallengeStateException("A completed challenge result is required."); }
         State state = currentState();
-        ChallengeOverview before = snapshot(state);
+        ChallengeSnapshot before = snapshot(state);
         Attempt attempt = knownAttempt(attemptId);
         requireSameState(attempt, state, courseId);
         if (attempt.result != null) {
@@ -114,9 +114,9 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
     }
 
     @Override
-    public synchronized ChallengeOverview abandonChallenge(String attemptId) throws ChallengeStateException {
+    public synchronized ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException {
         State state = currentState();
-        ChallengeOverview before = snapshot(state);
+        ChallengeSnapshot before = snapshot(state);
         Attempt attempt = knownAttempt(attemptId);
         requireSameState(attempt, state, attempt.courseId);
         if (attempt.abandoned || attempt.result != null) { return before; }
@@ -136,7 +136,7 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
         return new State(player, record);
     }
 
-    private ChallengeOverview snapshot(State state) throws ChallengeStateException {
+    private ChallengeSnapshot snapshot(State state) throws ChallengeStateException {
         List<ChallengeCourse> courses = new ArrayList<>();
         if (state.record.hasConfirmedMajor()) {
             for (Course course : state.record.getSelectedMajor().getCourses()) {
@@ -150,7 +150,7 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
                         progress.getChallengeResult().orElse(null)));
             }
         }
-        return new ChallengeOverview(state.player.getEnergy(), courses);
+        return new ChallengeSnapshot(state.player.getEnergy(), courses);
     }
 
     private CourseProgress assignedProgress(State state, String courseId) throws ChallengeStateException {

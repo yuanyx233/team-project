@@ -6,6 +6,7 @@ import entity.QuestionSession;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import use_case.question.QuestionGateway;
 import use_case.question.QuestionLoadException;
 import use_case.question.QuestionPurpose;
@@ -19,7 +20,7 @@ public final class ClassChallengeInteractor implements ChallengeInputBoundary {
     private final ChallengeStateGateway state;
     private final QuestionGateway questions;
     private final ChallengeOutputBoundary output;
-    private ChallengeOverview overview;
+    private ChallengeSnapshot overview;
     private ChallengeCourse course;
     private QuestionSession session;
     private String attemptId = "";
@@ -35,23 +36,25 @@ public final class ClassChallengeInteractor implements ChallengeInputBoundary {
     }
 
     @Override
-    public synchronized void execute(ChallengeInputData input)
-            throws QuestionLoadException, ChallengeStateException {
-        if (overview == null) { overview = state.loadOverview(); }
+    public synchronized void execute(ChallengeInputData input) {
         try {
+            if (overview == null) { overview = state.loadOverview(); }
             dispatch(input);
+            present();
         }
         catch (QuestionLoadException | ChallengeStateException exception) {
-            try {
-                overview = state.loadOverview();
-                present();
+            if (overview != null) {
+                try {
+                    overview = state.loadOverview();
+                    present();
+                }
+                catch (ChallengeStateException refreshFailure) {
+                    java.util.logging.Logger.getLogger(ClassChallengeInteractor.class.getName())
+                            .log(java.util.logging.Level.FINE, "Could not refresh challenge state", refreshFailure);
+                }
             }
-            catch (ChallengeStateException refreshFailure) {
-                exception.addSuppressed(refreshFailure);
-            }
-            throw exception;
+            output.presentError(exception.getMessage());
         }
-        present();
     }
 
     private void dispatch(ChallengeInputData input) throws QuestionLoadException, ChallengeStateException {
@@ -215,7 +218,15 @@ public final class ClassChallengeInteractor implements ChallengeInputBoundary {
                 }
             }
         }
-        output.present(new ChallengeOutputData(stage, overview, course, attemptId, questionIndex,
-                QUESTION_COUNT, ENERGY_COST, text, options, feedback, result));
+        List<ChallengeOutputData.CourseSummary> courses = overview.getCourses().stream()
+                .map(assigned -> new ChallengeOutputData.CourseSummary(
+                        assigned.getId(), assigned.getName(),
+                        assigned.getResult().map(ChallengeResult::getPreparationPoints)))
+                        .collect(Collectors.toUnmodifiableList());
+        ChallengeOutputData.ResultSummary summary = result == null ? null : new ChallengeOutputData.ResultSummary(
+                result.getCorrectCount(), result.getQuestionCount(), result.getPreparationPoints());
+        output.present(new ChallengeOutputData(stage, overview.getEnergy(), courses,
+                course == null ? "" : course.getId(), course == null ? "" : course.getName(),
+                attemptId, questionIndex, QUESTION_COUNT, ENERGY_COST, text, options, feedback, summary));
     }
 }

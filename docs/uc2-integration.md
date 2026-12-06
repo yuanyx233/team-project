@@ -41,10 +41,11 @@ flowchart LR
 
 The entity and use-case packages import no Swing, HTTP or JSON libraries. The interactor does not know the
 actual Player, Course, AcademicRecord, save file, or scraper implementation. `ChallengeCourse` and
-`ChallengeOverview` are immutable projections, not replacement academic entities or a second Player.
+`ChallengeSnapshot` are immutable projections, not replacement academic entities or a second Player.
 
-The view calls its controller from a `SwingWorker`. The presenter converts output into plain view state;
-the view dispatches rendering to the EDT. `ClassChallengeFactory` creates and connects the objects.
+The view calls its controller from a `SwingWorker`. The interactor sends display values and expected
+errors through the output boundary. The presenter builds the view state, and the view renders it on the EDT.
+`ClassChallengeFactory` creates and connects the objects.
 
 ```mermaid
 sequenceDiagram
@@ -59,7 +60,7 @@ sequenceDiagram
     UC->>HF: Load three practice questions
     alt API or data failure
         HF-->>UC: Throw QuestionLoadException
-        UC-->>UI: Controller presents error; confirmation stays available
+        UC-->>UI: Presenter shows the error and keeps confirmation available
     else Questions valid
         UC->>State: Atomically revalidate, lock activity and spend 20 energy
         UC-->>UI: Question without the correct answer
@@ -106,12 +107,12 @@ the broad MMLU subject in `Course.getQuestionCategory()`.
 The adapter implements:
 
 ```java
-ChallengeOverview loadOverview() throws ChallengeStateException;
-ChallengeOverview startChallenge(String courseId, String attemptId, int energyCost)
+ChallengeSnapshot loadOverview() throws ChallengeStateException;
+ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
         throws ChallengeStateException;
-ChallengeOverview completeChallenge(String courseId, String attemptId, ChallengeResult result)
+ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
         throws ChallengeStateException;
-ChallengeOverview abandonChallenge(String attemptId) throws ChallengeStateException;
+ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException;
 ```
 
 - Start must atomically recheck enrolment, unfinished status, energy, and the shared activity lock, then

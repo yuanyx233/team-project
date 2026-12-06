@@ -13,7 +13,9 @@ ExamOutputBoundary <- ExamPresenter -> ExamViewModel -> ExamView
 
 `Main` connects the objects. `ExamView` runs actions in a SwingWorker and renders on the EDT.
 Question requests reuse UC2's `HuggingFaceQuestionGateway`, with purpose EXAM and count 5.
-The view receives answer options but never the correct answer index.
+The interactor sends an immutable snapshot of the course list, battle status and result to the presenter.
+The presenter translates it into view-model state. The view receives answer options without the correct
+answer index.
 
 ## Rules
 

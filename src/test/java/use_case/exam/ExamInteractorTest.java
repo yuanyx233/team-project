@@ -61,7 +61,7 @@ class ExamInteractorTest implements ExamOutputBoundary {
             act(Action.NEXT, -1);
         }
         assertEquals(ExamOutputData.Stage.RESULT, data.stage);
-        assertEquals(100, data.result.getScore());
+        assertEquals(100, data.result.score);
         assertNotNull(state.getAcademicRecord().getCourseProgress().get("CS101").getExamResult());
         act(Action.START, -1);
         assertEquals(60, state.getPlayer().getEnergy());
@@ -74,7 +74,7 @@ class ExamInteractorTest implements ExamOutputBoundary {
             act(Action.ANSWER, 1);
             if (i < 2) { act(Action.NEXT, -1); }
         }
-        assertFalse(data.result.hasWon());
+        assertFalse(data.result.won);
         assertNotNull(state.getAcademicRecord().getCourseProgress().get("CS101").getExamResult());
         act(Action.LEAVE, -1);
         assertEquals(ExamOutputData.Stage.LEFT, data.stage);

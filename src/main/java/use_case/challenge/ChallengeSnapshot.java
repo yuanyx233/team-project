@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.Set;
 
 /** A consistent snapshot, never a second mutable copy of the shared Player. */
-public final class ChallengeOverview {
+public final class ChallengeSnapshot {
     private final int energy;
     private final List<ChallengeCourse> courses;
 
-    public ChallengeOverview(int energy, List<ChallengeCourse> courses) {
+    public ChallengeSnapshot(int energy, List<ChallengeCourse> courses) {
         if (energy < 0) { throw new IllegalArgumentException("Energy cannot be negative"); }
         this.energy = energy;
         this.courses = List.copyOf(courses);

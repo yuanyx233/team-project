@@ -26,6 +26,6 @@ public final class ClassChallengeFactory {
         ChallengeViewModel model = new ChallengeViewModel();
         ChallengePresenter presenter = new ChallengePresenter(model);
         ClassChallengeInteractor interactor = new ClassChallengeInteractor(state, questions, presenter);
-        return new ClassChallengeView(new ChallengeController(interactor, presenter), model, backToStreet);
+        return new ClassChallengeView(new ChallengeController(interactor), model, backToStreet);
     }
 }

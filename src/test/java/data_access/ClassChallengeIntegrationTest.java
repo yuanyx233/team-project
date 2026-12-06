@@ -51,8 +51,9 @@ class ClassChallengeIntegrationTest {
 
     private static final class ChallengeRecorder implements ChallengeOutputBoundary {
         private ChallengeOutputData latest;
-        @Override public void present(ChallengeOutputData output) { latest = output; }
-        @Override public void presentError(String message) { fail(message); }
+        private String error;
+        @Override public void present(ChallengeOutputData output) { latest = output; error = null; }
+        @Override public void presentError(String message) { error = message; }
     }
 
     private static final class ExamRecorder implements ExamOutputBoundary {
@@ -93,7 +94,7 @@ class ClassChallengeIntegrationTest {
             challenge(lesson, classroom, ChallengeInputData.Action.ANSWER, answer);
             challenge(lesson, classroom, ChallengeInputData.Action.NEXT, -1);
         }
-        assertEquals(2, classroom.latest.result.getPreparationPoints());
+        assertEquals(2, classroom.latest.result.preparationPoints);
         String classAttempt = classroom.latest.attemptId;
         assertEquals(80, state.getPlayer().getEnergy());
         assertFalse(state.hasActiveActivity());
@@ -114,7 +115,7 @@ class ClassChallengeIntegrationTest {
             exam(finalExam, battle, ExamInputData.Action.NEXT, -1);
         }
         assertEquals(ExamOutputData.Stage.RESULT, battle.latest.stage);
-        assertEquals("B", battle.latest.result.getGrade());
+        assertEquals("B", battle.latest.result.grade);
         assertEquals(2, battle.latest.preparationPoints);
         assertEquals(40, state.getPlayer().getEnergy());
         AtomicReference<RestOutputData> rested = new AtomicReference<>();
@@ -142,16 +143,16 @@ class ClassChallengeIntegrationTest {
         assertThrows(ChallengeStateException.class,
                 () -> state.completeChallenge("CS101", classAttempt, new ChallengeResult(2, 3)));
         challenge(lesson, classroom, ChallengeInputData.Action.OPEN, -1);
-        assertEquals(100, classroom.latest.overview.getEnergy());
-        assertTrue(classroom.latest.overview.getCourses().get(1).getResult().isEmpty());
+        assertEquals(100, classroom.latest.energy);
+        assertTrue(classroom.latest.courses.get(1).preparationPoints.isEmpty());
         challenge(lesson, classroom, ChallengeInputData.Action.SELECT, -1);
         challenge(lesson, classroom, ChallengeInputData.Action.START, -1);
         assertEquals(ChallengeOutputData.Stage.RESULT, classroom.latest.stage);
-        assertEquals(2, classroom.latest.result.getPreparationPoints());
+        assertEquals(2, classroom.latest.result.preparationPoints);
         exam(finalExam, battle, ExamInputData.Action.OPEN, -1);
         exam(finalExam, battle, ExamInputData.Action.SELECT, -1);
         exam(finalExam, battle, ExamInputData.Action.START, -1);
-        assertEquals("B", battle.latest.result.getGrade());
+        assertEquals("B", battle.latest.result.grade);
         assertEquals(2, loads.get(), "Viewing saved results must not reload questions.");
         assertEquals(100, state.getPlayer().getEnergy());
         assertTrue(state.getAcademicRecord().getCourseProgress().get("CS201").getChallengeResult().isEmpty());
@@ -203,8 +204,8 @@ class ClassChallengeIntegrationTest {
         ClassChallengeInteractor lesson = new ClassChallengeInteractor(state,
                 (topic, purpose, count) -> { throw new QuestionLoadException("offline"); }, recorder);
         challenge(lesson, recorder, ChallengeInputData.Action.SELECT, -1);
-        assertThrows(QuestionLoadException.class,
-                () -> challenge(lesson, recorder, ChallengeInputData.Action.START, -1));
+        challenge(lesson, recorder, ChallengeInputData.Action.START, -1);
+        assertEquals("offline", recorder.error);
         assertEquals(100, state.getPlayer().getEnergy());
         assertFalse(state.hasActiveActivity());
         assertTrue(state.getAcademicRecord().getCourseProgress().get("CS101").getChallengeResult().isEmpty());
