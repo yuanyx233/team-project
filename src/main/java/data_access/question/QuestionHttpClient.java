@@ -7,5 +7,5 @@ import use_case.question.QuestionLoadException;
 /** Transport seam for deterministic API tests without a live service. */
 @FunctionalInterface
 public interface QuestionHttpClient {
-    String get(URI uri) throws IOException, InterruptedException, QuestionLoadException;
+  String get(URI uri) throws IOException, InterruptedException, QuestionLoadException;
 }

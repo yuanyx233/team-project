@@ -1,5 +1,5 @@
 package use_case.challenge;
 
 public interface ChallengeInputBoundary {
-    void execute(ChallengeInputData input);
+  void execute(ChallengeInputData input);
 }

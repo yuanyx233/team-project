@@ -12,20 +12,20 @@ import view.ClassChallengeView;
 
 /** Wires one Lecture Hall page to the externally supplied shared game-state adapter. */
 public final class ClassChallengeFactory {
-    private ClassChallengeFactory() { }
+  private ClassChallengeFactory() { }
 
-    public static ClassChallengeView create(ChallengeStateGateway state, Runnable backToStreet) {
-        return create(state, new HuggingFaceQuestionGateway(), backToStreet);
-    }
+  public static ClassChallengeView create(ChallengeStateGateway state, Runnable backToStreet) {
+    return create(state, new HuggingFaceQuestionGateway(), backToStreet);
+  }
 
-    public static ClassChallengeView create(ChallengeStateGateway state, QuestionGateway questions,
-                                            Runnable backToStreet) {
-        if (!SwingUtilities.isEventDispatchThread()) {
-            throw new IllegalStateException("Create the Swing page on the event dispatch thread");
-        }
-        ChallengeViewModel model = new ChallengeViewModel();
-        ChallengePresenter presenter = new ChallengePresenter(model);
-        ClassChallengeInteractor interactor = new ClassChallengeInteractor(state, questions, presenter);
-        return new ClassChallengeView(new ChallengeController(interactor), model, backToStreet);
+  public static ClassChallengeView create(ChallengeStateGateway state, QuestionGateway questions,
+                      Runnable backToStreet) {
+    if (!SwingUtilities.isEventDispatchThread()) {
+      throw new IllegalStateException("Create the Swing page on the event dispatch thread");
     }
+    ChallengeViewModel model = new ChallengeViewModel();
+    ChallengePresenter presenter = new ChallengePresenter(model);
+    ClassChallengeInteractor interactor = new ClassChallengeInteractor(state, questions, presenter);
+    return new ClassChallengeView(new ChallengeController(interactor), model, backToStreet);
+  }
 }
