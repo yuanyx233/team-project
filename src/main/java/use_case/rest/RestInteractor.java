@@ -37,8 +37,9 @@ public class RestInteractor implements RestInputBoundary {
       presenter.prepareFailView(ACTIVITY_IN_PROGRESS_MESSAGE);
       return;
     }
-    try { gameState.beginRest(); }
-    catch (IllegalStateException exception) {
+    try {
+      gameState.beginRest();
+    } catch (IllegalStateException exception) {
       presenter.prepareFailView(ACTIVITY_IN_PROGRESS_MESSAGE);
       return;
     }

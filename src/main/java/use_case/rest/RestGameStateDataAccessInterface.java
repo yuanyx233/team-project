@@ -8,7 +8,14 @@ import entity.Player;
  * Access to the current game state needed by the rest use case.
  */
 public interface RestGameStateDataAccessInterface {
-  default boolean hasActiveActivity() { return false; }
+  /**
+   * Returns whether a challenge or exam is still in progress.
+   *
+   * @return true if another activity is in progress
+   */
+  default boolean hasActiveActivity() {
+    return false;
+  }
 
   /**
    * Marks the start of a rest so no other activity can begin until {@link #endRest()}.
