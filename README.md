@@ -213,7 +213,7 @@ three answers and final confirmation. Completed results can be viewed without ch
 **Extensions:**
 - **1a — A class challenge or exam is in progress:** The system asks the player to finish or leave it first. The day, energy, and checkpoint are unchanged.
 - **3a — The player cancels:** Nothing changes.
-- **5a — The weather source is unavailable:** The system uses its bundled copy of the same historical weather data and continues at step 6.
+- **5a — The weather source is unavailable:** The system uses its bundled copy of the same historical weather data and continues at step 6. Dates past the bundled range reuse it from the start.
 - **6a — Energy is already above the weather-based level:** The system keeps the current energy and continues to save the checkpoint.
 - **7a — Saving fails:** The new day and restored energy remain for the current session. The system reports that progress was not saved and offers a save retry.
 
@@ -367,7 +367,8 @@ code is converted into clear, cloudy, rain, or snow, which decides how much ener
 
 **Fallback:** If the request fails or times out (5 s to connect, 10 s per request), `BundledWeatherDataAccessObject`
 reads the same Open-Meteo data saved in `src/main/resources/weather/toronto-weather.json`, covering 2025-09-02 to
-2025-12-31.
+2025-12-31 (game days 1–121). Later dates, such as day 122 or a date the API has no data for yet, reuse the bundled
+days from the start in a cycle, so resting never fails for lack of weather.
 
 ---
 ## Design Diagrams
@@ -384,6 +385,8 @@ reads the same Open-Meteo data saved in `src/main/resources/weather/toronto-weat
 ---
 ## How to Run
 Use JDK 11 or newer and Maven 3.9.x.
+
+For the controls and rules of the game, see [How to Play](docs/how-to-play.md).
 
 ```bash
 mvn clean test
