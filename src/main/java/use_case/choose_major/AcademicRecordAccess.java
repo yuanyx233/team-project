@@ -9,5 +9,5 @@ import entity.AcademicRecord;
  */
 @FunctionalInterface
 public interface AcademicRecordAccess {
-    AcademicRecord getAcademicRecord();
+  AcademicRecord getAcademicRecord();
 }

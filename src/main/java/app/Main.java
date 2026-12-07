@@ -5,7 +5,7 @@ import data_access.CampusMapResourceLoader;
 import data_access.FileGameStateDataAccessObject;
 import data_access.HttpProgramPageClient;
 import data_access.OpenMeteoWeatherDataAccessObject;
-import data_access.UoftMajorCatalog;
+import data_access.major.UoftMajorCatalog;
 import data_access.question.HuggingFaceQuestionGateway;
 import entity.Building;
 import entity.CampusMap;

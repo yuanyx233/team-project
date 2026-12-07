@@ -1,7 +1,7 @@
 package app;
 
 import data_access.CampusMapResourceLoader;
-import data_access.UoftMajorCatalog;
+import data_access.major.UoftMajorCatalog;
 import entity.Building;
 import entity.CampusMap;
 import entity.TilePosition;

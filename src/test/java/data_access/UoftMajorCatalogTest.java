@@ -1,5 +1,9 @@
 package data_access;
 
+import data_access.major.ProgramPageClient;
+import data_access.major.UoftMajorCatalog;
+import data_access.major.UoftMajorPageParser;
+import data_access.major.UoftProgramSources;
 import entity.Major;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
@@ -7,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;

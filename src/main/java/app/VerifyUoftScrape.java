@@ -1,7 +1,7 @@
 package app;
 
 import data_access.HttpProgramPageClient;
-import data_access.UoftMajorCatalog;
+import data_access.major.UoftMajorCatalog;
 import entity.Major;
 import java.time.Clock;
 
