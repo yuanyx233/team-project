@@ -6,13 +6,21 @@ import use_case.continue_game.ContinueGameInputBoundary;
  * Controller for continuing a saved game.
  */
 public class ContinueGameController {
-    private final ContinueGameInputBoundary interactor;
+  private final ContinueGameInputBoundary interactor;
 
-    public ContinueGameController(ContinueGameInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  /**
+   * Creates the controller.
+   *
+   * @param interactor the continue-game use case
+   */
+  public ContinueGameController(ContinueGameInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void execute() {
-        interactor.execute();
-    }
+  /**
+   * Loads the saved game.
+   */
+  public void execute() {
+    interactor.execute();
+  }
 }

@@ -6,17 +6,28 @@ import use_case.rest.RestInputBoundary;
  * Controller for resting at the residence.
  */
 public class RestController {
-    private final RestInputBoundary interactor;
+  private final RestInputBoundary interactor;
 
-    public RestController(RestInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  /**
+   * Creates the controller.
+   *
+   * @param interactor the rest use case
+   */
+  public RestController(RestInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void execute() {
-        interactor.execute();
-    }
+  /**
+   * Rests until the next day.
+   */
+  public void execute() {
+    interactor.execute();
+  }
 
-    public void retrySave() {
-        interactor.retrySave();
-    }
+  /**
+   * Tries again to save after a failed save.
+   */
+  public void retrySave() {
+    interactor.retrySave();
+  }
 }
