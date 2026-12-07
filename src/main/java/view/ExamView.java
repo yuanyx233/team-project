@@ -188,8 +188,8 @@ public final class ExamView extends JPanel {
     monster.setFont(monster.getFont().deriveFont(Font.BOLD, 26f));
     monster.setForeground(new Color(120, 35, 100));
     fighters.add(monster);
-    fighters.add(health("Monster", state.bossHp));
-    fighters.add(health("You", state.playerHp));
+    fighters.add(health("Monster", state.bossHp, state.maxHp));
+    fighters.add(health("You", state.playerHp, state.maxHp));
     body.add(fighters, BorderLayout.NORTH);
 
     JPanel question = new JPanel();
@@ -199,7 +199,9 @@ public final class ExamView extends JPanel {
             state.courseName
                 + " — Question "
                 + (state.questionIndex + 1)
-                + " / 5\n"
+                + " / "
+                + state.questionCount
+                + "\n"
                 + state.question,
             4));
     String key = state.attemptId + ":" + state.questionIndex;
@@ -268,11 +270,11 @@ public final class ExamView extends JPanel {
     body.add(actions, BorderLayout.SOUTH);
   }
 
-  private JProgressBar health(String name, int hp) {
-    JProgressBar bar = new JProgressBar(0, 60);
+  private JProgressBar health(String name, int hp, int maxHp) {
+    JProgressBar bar = new JProgressBar(0, maxHp);
     bar.setValue(hp);
     bar.setStringPainted(true);
-    bar.setString(name + ": " + hp + " / 60 HP");
+    bar.setString(name + ": " + hp + " / " + maxHp + " HP");
     return bar;
   }
 

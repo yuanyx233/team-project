@@ -16,6 +16,9 @@ Question requests reuse UC2's `HuggingFaceQuestionGateway`, with purpose EXAM an
 The interactor sends an immutable snapshot of the course list, battle status and result to the presenter.
 The presenter translates it into view-model state. The view receives answer options without the correct
 answer index.
+`ExamBattle` defines the starting HP, damage and question limit. The interactor passes these values and
+the entry cost through output data, so screen instructions, health bars and the question counter use
+the same rules without importing entities into the view.
 
 ## Rules
 
@@ -25,15 +28,17 @@ answer index.
 - This course's preparation points unlock Hint at 1 and Shield at 2. Each skill is usable once per battle.
 - Hint removes a wrong option. Shield blocks the next wrong answer's damage without awarding a correct answer.
 - Score uses actual submitted answers. A >= 80, B >= 70, C >= 60, D >= 50, otherwise F.
-- Wins and losses are recorded immediately; completed exams cannot be retaken.
+  Under the current battle rules, completed games produce A, B, C or F; the D threshold is not reached.
+- Wins and losses are recorded in shared game state immediately; completed exams cannot be retaken.
+  Rest writes those completed results to the checkpoint file.
 - Leaving an unfinished exam keeps the Energy cost and records no grade.
 - Questions require a live connection. API errors leave Energy and progress unchanged.
 
 ## Shared progress
 
-The Registrar components and academic entities are reused from the UC1 branch. The integrated local
-catalogue uses CS101/CS201, BIO101/BIO201 and HIST101/HIST201, with the six agreed abstract course names.
-The Registrar does not call the separate UC1 live program-page scraper in this integration.
+The Registrar uses UC1's `UoftMajorCatalog`. Opening it refreshes official program titles in the
+background, with labelled local entries if a page cannot be loaded. Playable course assignments stay
+local: CS101/CS201, BIO101/BIO201 and HIST101/HIST201, with the six agreed abstract course names.
 
 `FileGameStateDataAccessObject` supplies the current academic record to UC1, UC2 and UC3. Its activity
 slot prevents concurrent class challenges, exams and rest. Continue replaces the record, so consumers

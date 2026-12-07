@@ -48,6 +48,8 @@ public final class ExamViewModel {
     public final int eliminatedOption;
     public final int playerHp;
     public final int bossHp;
+    public final int maxHp;
+    public final int questionCount;
     public final boolean hintAvailable;
     public final boolean shieldAvailable;
     public final boolean shieldActive;
@@ -70,6 +72,8 @@ public final class ExamViewModel {
         int eliminatedOption,
         int playerHp,
         int bossHp,
+        int maxHp,
+        int questionCount,
         boolean hintAvailable,
         boolean shieldAvailable,
         boolean shieldActive,
@@ -89,6 +93,8 @@ public final class ExamViewModel {
       this.eliminatedOption = eliminatedOption;
       this.playerHp = playerHp;
       this.bossHp = bossHp;
+      this.maxHp = maxHp;
+      this.questionCount = questionCount;
       this.hintAvailable = hintAvailable;
       this.shieldAvailable = shieldAvailable;
       this.shieldActive = shieldActive;
