@@ -1,4 +1,4 @@
-package data_access;
+package data_access.major;
 
 import java.io.IOException;
 import java.net.URI;

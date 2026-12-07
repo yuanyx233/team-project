@@ -1,5 +1,6 @@
-package data_access;
+package data_access.major;
 
+import data_access.InMemoryMajorCatalog;
 import entity.Major;
 import java.net.URI;
 import java.util.ArrayList;
