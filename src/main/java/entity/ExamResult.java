@@ -19,13 +19,13 @@ public final class ExamResult {
   /** Restores a completed result from saved values. */
   public ExamResult(int correctCount, int answeredCount, boolean won) {
     if (answeredCount < 3
-        || answeredCount > 5
+        || answeredCount > ExamBattle.MAX_QUESTIONS
         || correctCount < 0
         || correctCount > 3
         || correctCount > answeredCount
         || answeredCount - correctCount > 4
         || won != (correctCount == 3)
-        || (!won && answeredCount < 5 && answeredCount - correctCount < 3)) {
+        || (!won && answeredCount < ExamBattle.MAX_QUESTIONS && answeredCount - correctCount < 3)) {
       throw new IllegalArgumentException("Invalid exam result.");
     }
     this.correctCount = correctCount;

@@ -24,12 +24,17 @@ public final class ExamPresenter implements ExamOutputBoundary {
                         course.id, course.name + (course.completed ? " (completed)" : "")))
             .collect(Collectors.toList());
     String instructions =
-        "Up to 5 questions. Entry costs 40 Energy. Both fighters start at 60 HP.\n"
-            + "Correct: deal 20 damage. Incorrect: take 20 damage.\n"
-            + "Preparation points: "
-            + data.preparationPoints
-            + ". Hint needs 1; Shield needs 2.\n"
-            + "Each skill is usable once. Win or lose, this exam cannot be retaken.";
+        String.format(
+            "Up to %d questions. Entry costs %d Energy. Both fighters start at %d HP.\n"
+                + "Correct: deal %d damage. Incorrect: take %d damage.\n"
+                + "Preparation points: %d. Hint needs 1; Shield needs 2.\n"
+                + "Each skill is usable once. Win or lose, this exam cannot be retaken.",
+            data.questionCount,
+            data.energyCost,
+            data.maxHp,
+            data.damage,
+            data.damage,
+            data.preparationPoints);
     String result =
         data.result == null
             ? ""
@@ -55,6 +60,8 @@ public final class ExamPresenter implements ExamOutputBoundary {
             data.eliminatedOption,
             data.playerHp,
             data.bossHp,
+            data.maxHp,
+            data.questionCount,
             data.hintAvailable,
             data.shieldAvailable,
             data.shieldActive,

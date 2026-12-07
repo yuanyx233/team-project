@@ -61,6 +61,10 @@ public final class ExamOutputData {
   public final boolean shieldAvailable;
   public final boolean shieldActive;
   public final boolean finished;
+  public final int questionCount;
+  public final int maxHp;
+  public final int damage;
+  public final int energyCost;
   public final String feedback;
   public final ResultSummary result;
 
@@ -82,6 +86,10 @@ public final class ExamOutputData {
       boolean shieldAvailable,
       boolean shieldActive,
       boolean finished,
+      int questionCount,
+      int maxHp,
+      int damage,
+      int energyCost,
       String feedback,
       ResultSummary result) {
     this.stage = stage;
@@ -101,6 +109,10 @@ public final class ExamOutputData {
     this.shieldAvailable = shieldAvailable;
     this.shieldActive = shieldActive;
     this.finished = finished;
+    this.questionCount = questionCount;
+    this.maxHp = maxHp;
+    this.damage = damage;
+    this.energyCost = energyCost;
     this.feedback = feedback;
     this.result = result;
   }

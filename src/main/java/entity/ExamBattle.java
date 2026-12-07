@@ -2,9 +2,9 @@ package entity;
 
 /** Tracks health, answers and the two exam skills. */
 public class ExamBattle {
-  private static final int STARTING_HP = 60;
-  private static final int DAMAGE = 20;
-  private static final int MAX_QUESTIONS = 5;
+  public static final int STARTING_HP = 60;
+  public static final int DAMAGE = 20;
+  public static final int MAX_QUESTIONS = 5;
 
   private final int preparationPoints;
   private int playerHp = STARTING_HP;

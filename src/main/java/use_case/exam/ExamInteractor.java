@@ -19,7 +19,7 @@ import use_case.question.QuestionPurpose;
 /** Coordinates exam questions, combat actions and result recording. */
 public final class ExamInteractor implements ExamInputBoundary {
   public static final int ENERGY_COST = 40;
-  public static final int QUESTION_COUNT = 5;
+  public static final int QUESTION_COUNT = ExamBattle.MAX_QUESTIONS;
 
   private final ExamStateGateway state;
   private final QuestionGateway questions;
@@ -160,7 +160,8 @@ public final class ExamInteractor implements ExamInputBoundary {
   }
 
   private void validateQuestions(List<Question> candidate) throws QuestionLoadException {
-    String message = "The service must return five distinct four-option questions.";
+    String message =
+        "The service must return " + QUESTION_COUNT + " distinct four-option questions.";
     if (candidate == null || candidate.size() != QUESTION_COUNT) {
       throw new QuestionLoadException(message);
     }
@@ -183,10 +184,10 @@ public final class ExamInteractor implements ExamInputBoundary {
     battle.submitAnswer(correct);
     feedback =
         correct
-            ? "Correct! The Final Monster takes 20 damage."
+            ? "Correct! The Final Monster takes " + ExamBattle.DAMAGE + " damage."
             : shield
                 ? "Incorrect. Your Shield blocked the attack."
-                : "Incorrect. You take 20 damage.";
+                : "Incorrect. You take " + ExamBattle.DAMAGE + " damage.";
     stage = Stage.FEEDBACK;
     if (battle.isFinished()) {
       result = new ExamResult(battle);
@@ -270,12 +271,16 @@ public final class ExamInteractor implements ExamInputBoundary {
             showQuestion ? currentQuestion().getText() : "",
             showQuestion ? currentQuestion().getOptions() : List.of(),
             eliminatedOption,
-            battle == null ? 60 : battle.getPlayerHp(),
-            battle == null ? 60 : battle.getBossHp(),
+            battle == null ? ExamBattle.STARTING_HP : battle.getPlayerHp(),
+            battle == null ? ExamBattle.STARTING_HP : battle.getBossHp(),
             battle != null && battle.canUseHint(),
             battle != null && battle.canUseShield(),
             battle != null && battle.isShieldActive(),
             battle != null && battle.isFinished(),
+            QUESTION_COUNT,
+            ExamBattle.STARTING_HP,
+            ExamBattle.DAMAGE,
+            ENERGY_COST,
             feedback,
             summary));
   }
