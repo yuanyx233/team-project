@@ -8,16 +8,18 @@ import entity.ChallengeResult;
  * Implementations adapt the current Player and academic record from the shared state owner.
  */
 public interface ChallengeStateGateway {
-    ChallengeSnapshot loadOverview() throws ChallengeStateException;
+  ChallengeSnapshot loadOverview() throws ChallengeStateException;
 
-    /** Rechecks enrolment, unfinished status, energy and the global activity lock before charging. */
-    ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
-            throws ChallengeStateException;
+  /** Rechecks enrolment, unfinished status, energy and the global activity lock before charging. */
+  ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
+      throws ChallengeStateException;
 
-    /** Records completion and points once, preserves exam progress, and releases the activity lock. */
-    ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
-            throws ChallengeStateException;
+  /**
+   * Records completion and points once, preserves exam progress, and releases the activity lock.
+   */
+  ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
+      throws ChallengeStateException;
 
-    /** Releases the matching attempt lock without a refund or any academic reward. */
-    ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException;
+  /** Releases the matching attempt lock without a refund or any academic reward. */
+  ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException;
 }

@@ -114,12 +114,16 @@ public final class ChooseMajorView extends JPanel {
                 : "\n\nThis major is not available in the game yet.";
         preview.setText(selected.getName() + "\n\nGame description (local):\n"
                 + selected.getDescription() + courses + "\n\nData source: "
-                + selected.getSourceLabel() + "\nOfficial program page: " + selected.getSourceUrl());
+                + selected.getSourceLabel() + "\nOfficial program page: "
+                + selected.getSourceUrl());
       }
       majors.setEnabled(!state.isConfirmed() && !loading);
-      confirm.setEnabled(selected != null && selected.isPlayable() && !state.isConfirmed() && !loading);
+      confirm.setEnabled(selected != null && selected.isPlayable() && !state.isConfirmed()
+          && !loading);
       message.setForeground(state.isError() ? new Color(150, 20, 20) : Color.DARK_GRAY);
-      message.setText(loading ? "Fetching eight U of T program titles. Local fallback is ready if unavailable..." : state.getMessage());
+      message.setText(loading
+          ? "Fetching eight U of T program titles. Local fallback is ready if unavailable..."
+          : state.getMessage());
     } finally {
       rendering = false;
     }

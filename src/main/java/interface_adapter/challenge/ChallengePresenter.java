@@ -6,29 +6,32 @@ import use_case.challenge.ChallengeOutputBoundary;
 import use_case.challenge.ChallengeOutputData;
 
 public final class ChallengePresenter implements ChallengeOutputBoundary {
-    private final ChallengeViewModel model;
-    public ChallengePresenter(ChallengeViewModel model) { this.model = model; }
+  private final ChallengeViewModel model;
+  public ChallengePresenter(ChallengeViewModel model) { this.model = model; }
 
-    @Override public void present(ChallengeOutputData output) {
-        List<ChallengeViewModel.CourseItem> courses = new ArrayList<>();
-        for (ChallengeOutputData.CourseSummary course : output.courses) {
-            String status = course.preparationPoints.map(points -> "Completed — "
-                    + points + " preparation points").orElse("Not completed");
-            courses.add(new ChallengeViewModel.CourseItem(course.id, course.name + " — " + status));
-        }
-        String result = output.result == null ? "" : output.result.correctCount + " / "
-                + output.result.questionCount + " correct\nPreparation points for this course: "
-                + output.result.preparationPoints + "\nThis challenge is complete. Viewing it again "
-                + "does not spend energy or award extra points.";
-        String instructions = output.questionCount + " questions · " + output.energyCost
-                + " energy · 1 preparation point per correct answer.\n"
-                + "Confirm to load questions and start. If loading fails, no energy is spent.\n"
-                + "Leaving after the challenge starts keeps the energy cost and awards no points.";
-        model.setState(new ChallengeViewModel.State(ChallengeViewModel.Screen.valueOf(output.stage.name()),
-                "Energy: " + output.energy, courses, output.courseId, output.courseName, output.attemptId,
-                output.questionIndex, output.questionCount, instructions, output.questionText,
-                output.options, output.feedback, result, ""));
+  @Override public void present(ChallengeOutputData output) {
+    List<ChallengeViewModel.CourseItem> courses = new ArrayList<>();
+    for (ChallengeOutputData.CourseSummary course : output.courses) {
+      String status = course.preparationPoints.map(points -> "Completed — "
+          + points + " preparation points").orElse("Not completed");
+      courses.add(new ChallengeViewModel.CourseItem(course.id, course.name + " — " + status));
     }
+    String result = output.result == null ? "" : output.result.correctCount + " / "
+        + output.result.questionCount + " correct\nPreparation points for this course: "
+        + output.result.preparationPoints + "\nThis challenge is complete. Viewing it again "
+        + "does not spend energy or award extra points.";
+    String instructions = output.questionCount + " questions · " + output.energyCost
+        + " energy · 1 preparation point per correct answer.\n"
+        + "Confirm to load questions and start. If loading fails, no energy is spent.\n"
+        + "Leaving after the challenge starts keeps the energy cost and awards no points.";
+    model.setState(new ChallengeViewModel.State(
+        ChallengeViewModel.Screen.valueOf(output.stage.name()),
+        "Energy: " + output.energy, courses, output.courseId, output.courseName, output.attemptId,
+        output.questionIndex, output.questionCount, instructions, output.questionText,
+        output.options, output.feedback, result, ""));
+  }
 
-    @Override public void presentError(String message) { model.setState(model.getState().withError(message)); }
+  @Override public void presentError(String message) {
+    model.setState(model.getState().withError(message));
+  }
 }
