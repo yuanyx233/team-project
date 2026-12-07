@@ -1,6 +1,7 @@
 package use_case.choose_major;
 
 import data_access.InMemoryMajorCatalog;
+import data_access.major.UoftMajorCatalog;
 import entity.AcademicRecord;
 import entity.CourseProgress;
 import interface_adapter.choose_major.*;
@@ -159,7 +160,7 @@ public final class ChooseMajorFeatureTest {
     void displayOnlyMajorsCanBePreviewedButNeverAssigned() {
         entity.AcademicRecord record = new entity.AcademicRecord();
         ChooseMajorViewModel model = new ChooseMajorViewModel();
-        data_access.UoftMajorCatalog catalog = new data_access.UoftMajorCatalog(
+        UoftMajorCatalog catalog = new UoftMajorCatalog(
                 uri -> { throw new java.io.IOException("Offline"); }, java.time.Clock.systemUTC());
         ChooseMajorController controller = new ChooseMajorController(new ChooseMajorInteractor(
                 catalog, () -> record, new ChooseMajorPresenter(model)));

@@ -1,6 +1,7 @@
 package view;
 
 import data_access.InMemoryMajorCatalog;
+import data_access.major.UoftMajorCatalog;
 import entity.AcademicRecord;
 import interface_adapter.choose_major.*;
 import use_case.choose_major.ChooseMajorInteractor;
@@ -45,7 +46,7 @@ public final class ChooseMajorViewTest {
         SwingUtilities.invokeAndWait(() -> {
             ChooseMajorViewModel model = new ChooseMajorViewModel();
             AcademicRecord record = new AcademicRecord();
-            data_access.UoftMajorCatalog catalog = new data_access.UoftMajorCatalog(
+            UoftMajorCatalog catalog = new UoftMajorCatalog(
                     uri -> { throw new java.io.IOException("Offline"); }, java.time.Clock.systemUTC());
             ChooseMajorController controller = new ChooseMajorController(new ChooseMajorInteractor(
                     catalog, () -> record, new ChooseMajorPresenter(model)));

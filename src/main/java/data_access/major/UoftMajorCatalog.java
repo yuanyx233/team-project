@@ -1,4 +1,4 @@
-package data_access;
+package data_access.major;
 
 import entity.Major;
 import use_case.choose_major.MajorCatalogDataAccessInterface;

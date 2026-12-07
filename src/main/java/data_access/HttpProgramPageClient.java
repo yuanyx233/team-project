@@ -1,5 +1,7 @@
 package data_access;
 
+import data_access.major.ProgramPageClient;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
