@@ -8,12 +8,13 @@ import entity.ExamResult;
 import entity.Question;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import use_case.exam.ExamOutputData.Stage;
 import use_case.question.QuestionGateway;
 import use_case.question.QuestionLoadException;
 import use_case.question.QuestionPurpose;
-import static use_case.exam.ExamOutputData.Stage;
 
 public final class ExamInteractor implements ExamInputBoundary {
     public static final int ENERGY_COST = 40;
@@ -24,7 +25,7 @@ public final class ExamInteractor implements ExamInputBoundary {
     private final ExamOutputBoundary output;
     private Stage stage = Stage.COURSES;
     private Course course;
-    private List<Question> loaded = List.of();
+    private List<Question> loadedQuestions = List.of();
     private ExamBattle battle;
     private ExamResult result;
     private boolean resultRecorded;
@@ -54,7 +55,9 @@ public final class ExamInteractor implements ExamInputBoundary {
         switch (input.action) {
             case OPEN:
                 if (battle == null || battle.isFinished()) {
-                    if (battle != null) { recordResult(); }
+                    if (battle != null) {
+                        recordResult();
+                    }
                     battle = null;
                     course = null;
                     result = null;
@@ -62,13 +65,19 @@ public final class ExamInteractor implements ExamInputBoundary {
                     stage = Stage.COURSES;
                 }
                 break;
-            case SELECT: select(input.courseId); break;
-            case START: start(input.courseId); break;
+            case SELECT:
+                select(input.courseId);
+                break;
+            case START:
+                start(input.courseId);
+                break;
             case ANSWER:
-                if (matches(input) && stage == Stage.QUESTION) { answer(input.answerIndex); }
+                if (matchesCurrentQuestion(input) && stage == Stage.QUESTION) {
+                    answer(input.answerIndex);
+                }
                 break;
             case NEXT:
-                if (matches(input) && stage == Stage.FEEDBACK) {
+                if (matchesCurrentQuestion(input) && stage == Stage.FEEDBACK) {
                     if (battle.isFinished()) {
                         recordResult();
                         stage = Stage.RESULT;
@@ -81,28 +90,35 @@ public final class ExamInteractor implements ExamInputBoundary {
                 }
                 break;
             case HINT:
-                if (matches(input) && stage == Stage.QUESTION) {
+                if (matchesCurrentQuestion(input) && stage == Stage.QUESTION) {
                     eliminatedOption = battle.useHint(currentQuestion().getCorrectAnswer());
                 }
                 break;
             case SHIELD:
-                if (matches(input) && stage == Stage.QUESTION) { battle.useShield(); }
+                if (matchesCurrentQuestion(input) && stage == Stage.QUESTION) {
+                    battle.useShield();
+                }
                 break;
-            case LEAVE: leave(input.confirmed); break;
-            default: throw new IllegalArgumentException("Unknown exam action.");
+            case LEAVE:
+                leave(input.confirmed);
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown exam action.");
         }
     }
 
-    private void select(String id) {
+    private void select(String courseId) {
         if (battle != null && !battle.isFinished()) {
             throw new IllegalStateException("Finish or leave this exam first.");
         }
-        if (battle != null) { recordResult(); }
+        if (battle != null) {
+            recordResult();
+        }
         if (!state.getAcademicRecord().hasConfirmedMajor()) {
             throw new IllegalStateException("Choose your major at the Registrar first.");
         }
         course = state.getAcademicRecord().getSelectedMajor().getCourses().stream()
-                .filter(assigned -> assigned.getId().equals(id)).findFirst()
+                .filter(assigned -> assigned.getId().equals(courseId)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Select one of your assigned courses."));
         result = progress().getExamResult();
         battle = null;
@@ -110,8 +126,10 @@ public final class ExamInteractor implements ExamInputBoundary {
         stage = result == null ? Stage.CONFIRM : Stage.RESULT;
     }
 
-    private void start(String id) throws QuestionLoadException {
-        if (stage != Stage.CONFIRM || course == null || !course.getId().equals(id)) { return; }
+    private void start(String courseId) throws QuestionLoadException {
+        if (stage != Stage.CONFIRM || course == null || !course.getId().equals(courseId)) {
+            return;
+        }
         if (progress().getExamResult() != null) {
             result = progress().getExamResult();
             stage = Stage.RESULT;
@@ -120,22 +138,32 @@ public final class ExamInteractor implements ExamInputBoundary {
         if (state.getPlayer().getEnergy() < ENERGY_COST) {
             throw new IllegalStateException("Not enough energy. Rest at Residence first.");
         }
-        List<Question> candidate = questions.getQuestions(state.getQuestionTopic(id), QuestionPurpose.EXAM,
-                QUESTION_COUNT);
-        if (candidate == null || candidate.size() != QUESTION_COUNT || candidate.stream().anyMatch(q -> q == null
-                || q.getOptions().size() != 4) || new HashSet<>(candidate.stream()
-                .map(Question::getId).collect(Collectors.toList())).size() != QUESTION_COUNT) {
-            throw new QuestionLoadException("The service must return five distinct four-option questions.");
-        }
+        List<Question> candidate = questions.getQuestions(
+                state.getQuestionTopic(courseId), QuestionPurpose.EXAM, QUESTION_COUNT);
+        validateQuestions(candidate);
+
         String newAttempt = UUID.randomUUID().toString();
-        state.startExam(id, newAttempt, ENERGY_COST);
-        loaded = List.copyOf(candidate);
+        state.startExam(courseId, newAttempt, ENERGY_COST);
+        loadedQuestions = List.copyOf(candidate);
         battle = new ExamBattle(progress().getPreparationPoints());
         resultRecorded = false;
         attemptId = newAttempt;
         questionIndex = 0;
         eliminatedOption = -1;
         stage = Stage.QUESTION;
+    }
+
+    private void validateQuestions(List<Question> candidate) throws QuestionLoadException {
+        String message = "The service must return five distinct four-option questions.";
+        if (candidate == null || candidate.size() != QUESTION_COUNT) {
+            throw new QuestionLoadException(message);
+        }
+        Set<String> questionIds = new HashSet<>();
+        for (Question question : candidate) {
+            if (question == null || question.getOptions().size() != 4 || !questionIds.add(question.getId())) {
+                throw new QuestionLoadException(message);
+            }
+        }
     }
 
     private void answer(int answerIndex) {
@@ -161,7 +189,9 @@ public final class ExamInteractor implements ExamInputBoundary {
             if (battle.isFinished()) {
                 recordResult();
             } else {
-                if (!confirmed) { throw new IllegalStateException("Confirm leaving this exam first."); }
+                if (!confirmed) {
+                    throw new IllegalStateException("Confirm leaving this exam first.");
+                }
                 state.abandonExam(attemptId);
             }
         }
@@ -169,7 +199,7 @@ public final class ExamInteractor implements ExamInputBoundary {
         stage = Stage.LEFT;
     }
 
-    private boolean matches(ExamInputData input) {
+    private boolean matchesCurrentQuestion(ExamInputData input) {
         return battle != null && attemptId.equals(input.attemptId) && questionIndex == input.questionIndex;
     }
 
@@ -184,7 +214,9 @@ public final class ExamInteractor implements ExamInputBoundary {
         return state.getAcademicRecord().getCourseProgress().get(course.getId());
     }
 
-    private Question currentQuestion() { return loaded.get(questionIndex); }
+    private Question currentQuestion() {
+        return loadedQuestions.get(questionIndex);
+    }
 
     private void present() {
         AcademicRecord record = state.getAcademicRecord();

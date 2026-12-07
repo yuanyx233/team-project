@@ -8,7 +8,9 @@ import use_case.exam.ExamOutputData;
 public final class ExamPresenter implements ExamOutputBoundary {
     private final ExamViewModel model;
 
-    public ExamPresenter(ExamViewModel model) { this.model = model; }
+    public ExamPresenter(ExamViewModel model) {
+        this.model = model;
+    }
 
     @Override
     public void present(ExamOutputData data) {
@@ -30,5 +32,8 @@ public final class ExamPresenter implements ExamOutputBoundary {
                 data.shieldAvailable, data.shieldActive, data.finished, data.feedback, result));
     }
 
-    @Override public void presentError(String message) { model.setError(message); }
+    @Override
+    public void presentError(String message) {
+        model.setError(message);
+    }
 }

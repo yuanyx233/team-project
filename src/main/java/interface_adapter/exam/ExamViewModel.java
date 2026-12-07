@@ -10,8 +10,16 @@ public final class ExamViewModel {
     public static final class CourseItem {
         public final String id;
         public final String label;
-        public CourseItem(String id, String label) { this.id = id; this.label = label; }
-        @Override public String toString() { return label; }
+
+        public CourseItem(String id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 
     public static final class State {
@@ -66,9 +74,17 @@ public final class ExamViewModel {
     private volatile State state;
     private volatile String error = "";
 
-    public State getState() { return state; }
-    public String getError() { return error; }
-    public void addListener(PropertyChangeListener listener) { changes.addPropertyChangeListener(listener); }
+    public State getState() {
+        return state;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void addListener(PropertyChangeListener listener) {
+        changes.addPropertyChangeListener(listener);
+    }
 
     void setState(State next) {
         state = next;
