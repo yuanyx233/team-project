@@ -41,4 +41,26 @@ class WeatherDataAccessObjectTest {
 
         assertEquals(WeatherCondition.RAIN, dao.getWeather(DATE).getCondition());
     }
+
+    @Test
+    void datesAfterBundledDataReuseItFromTheStart() {
+        BundledWeatherDataAccessObject bundled = new BundledWeatherDataAccessObject();
+        DailyWeather first = bundled.getWeather(LocalDate.of(2025, 9, 2));
+
+        // 2026-01-01 is game day 122, one day past the last bundled date (2025-12-31).
+        DailyWeather wrapped = bundled.getWeather(LocalDate.of(2026, 1, 1));
+
+        assertEquals(LocalDate.of(2026, 1, 1), wrapped.getDate());
+        assertEquals(first.getCondition(), wrapped.getCondition());
+        assertEquals(first.getHighTemperature(), wrapped.getHighTemperature());
+        assertEquals(first.getLowTemperature(), wrapped.getLowTemperature());
+    }
+
+    @Test
+    void anyLaterDateHasBundledWeather() {
+        BundledWeatherDataAccessObject bundled = new BundledWeatherDataAccessObject();
+        LocalDate date = LocalDate.of(2027, 6, 15);
+
+        assertEquals(date, bundled.getWeather(date).getDate());
+    }
 }
