@@ -51,12 +51,12 @@ public class FileGameStateDataAccessObject
       "HIST101", QuestionTopic.WORLD_HISTORY, "HIST201", QuestionTopic.HISTORICAL_PERSPECTIVE);
 
   private final Path file;
-  private GameDay currentDay;
+  private volatile GameDay currentDay;
   private Player player;
   private DailyWeather currentWeather;
   private AcademicRecord academicRecord = new AcademicRecord();
   private final ChallengeStateGateway challenges = new SharedChallengeStateGateway(
-      this::getPlayer, this, COURSE_TOPICS);
+      this::getPlayer, this, COURSE_TOPICS, () -> getCurrentDay().getDayNumber());
   private String activeAttempt = "";
   private String activeCourse = "";
   private String activeKind = "";
@@ -149,7 +149,8 @@ public class FileGameStateDataAccessObject
             .orElseThrow(() -> new InvalidCheckpointException(
                 "Unknown playable major: " + majorId));
       }
-      AcademicRecord restoredRecord = readAcademic(json.optJSONObject("academic"), savedMajor);
+      AcademicRecord restoredRecord = readAcademic(
+          json.optJSONObject("academic"), savedMajor, day.getDayNumber());
       // Only replace the state once everything has been read successfully.
       currentDay = day;
       player = new Player(energy, maxEnergy);
@@ -302,8 +303,8 @@ public class FileGameStateDataAccessObject
 
   @Override
   public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId,
-      int energyCost) throws ChallengeStateException {
-    return challenges.startChallenge(courseId, attemptId, energyCost);
+      int energyCost, int dayNumber) throws ChallengeStateException {
+    return challenges.startChallenge(courseId, attemptId, energyCost, dayNumber);
   }
 
   @Override
@@ -328,7 +329,9 @@ public class FileGameStateDataAccessObject
       ChallengeResult challenge = progress.getChallengeResult().orElse(null);
       if (challenge != null) {
         entry.put("challenge", new JSONObject().put("correct", challenge.getCorrectCount())
-            .put("total", challenge.getQuestionCount()));
+            .put("total", challenge.getQuestionCount())
+            .put("day", progress.getLastChallengeDay())
+            .put("bestPreparationPoints", progress.getPreparationPoints()));
       }
       ExamResult exam = progress.getExamResult();
       if (exam != null) {
@@ -344,7 +347,7 @@ public class FileGameStateDataAccessObject
     return academic.put("courses", courses);
   }
 
-  private AcademicRecord readAcademic(JSONObject json, Major savedMajor) {
+  private AcademicRecord readAcademic(JSONObject json, Major savedMajor, int checkpointDay) {
     AcademicRecord record = new AcademicRecord();
     if (json == null || json.isEmpty()) {
       if (savedMajor != null) { record.confirmMajor(savedMajor); }
@@ -369,7 +372,16 @@ public class FileGameStateDataAccessObject
         if (challenge.getInt("total") != 3) {
           throw new IllegalArgumentException("Invalid class length.");
         }
-        progress.recordChallengeResult(new ChallengeResult(challenge.getInt("correct"), 3));
+        ChallengeResult result = new ChallengeResult(challenge.getInt("correct"), 3);
+        // Rest advances the day before it saves. Older checkpoints lack a completion day.
+        int challengeDay = challenge.has("day")
+            ? challenge.getInt("day") : Math.max(1, checkpointDay - 1);
+        if (challengeDay > checkpointDay) {
+          throw new IllegalArgumentException("Class result belongs to a future game day.");
+        }
+        int bestPoints = challenge.has("bestPreparationPoints")
+            ? challenge.getInt("bestPreparationPoints") : result.getPreparationPoints();
+        progress.restoreChallengeResult(challengeDay, result, bestPoints);
       }
       if (entry.has("exam")) {
         JSONObject exam = entry.getJSONObject("exam");

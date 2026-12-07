@@ -12,14 +12,14 @@ public final class ChallengePresenter implements ChallengeOutputBoundary {
   @Override public void present(ChallengeOutputData output) {
     List<ChallengeViewModel.CourseItem> courses = new ArrayList<>();
     for (ChallengeOutputData.CourseSummary course : output.courses) {
-      String status = course.preparationPoints.map(points -> "Completed — "
-          + points + " preparation points").orElse("Not completed");
+      String status = course.preparationPoints.map(points -> "Completed today — "
+          + points + " preparation points").orElse("Available today");
       courses.add(new ChallengeViewModel.CourseItem(course.id, course.name + " — " + status));
     }
     String result = output.result == null ? "" : output.result.correctCount + " / "
-        + output.result.questionCount + " correct\nPreparation points for this course: "
-        + output.result.preparationPoints + "\nThis challenge is complete. Viewing it again "
-        + "does not spend energy or award extra points.";
+        + output.result.questionCount + " correct\nPreparation points earned today: "
+        + output.result.preparationPoints + "\nCome back on another game day to practice again.\n"
+        + "Your best score counts toward exam preparation.";
     String instructions = output.questionCount + " questions · " + output.energyCost
         + " energy · 1 preparation point per correct answer.\n"
         + "Confirm to load questions and start. If loading fails, no energy is spent.\n"

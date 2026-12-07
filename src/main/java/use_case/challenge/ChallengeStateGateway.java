@@ -10,8 +10,14 @@ import entity.ChallengeResult;
 public interface ChallengeStateGateway {
   ChallengeSnapshot loadOverview() throws ChallengeStateException;
 
-  /** Rechecks enrolment, unfinished status, energy and the global activity lock before charging. */
-  ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
+  /** Starts a challenge with the currently reported game day. */
+  default ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
+      throws ChallengeStateException {
+    return startChallenge(courseId, attemptId, energyCost, loadOverview().getDayNumber());
+  }
+
+  /** Rechecks the day, enrolment, completion, energy and activity lock before charging. */
+  ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost, int dayNumber)
       throws ChallengeStateException;
 
   /**

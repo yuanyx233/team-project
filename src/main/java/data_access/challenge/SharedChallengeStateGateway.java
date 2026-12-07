@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import use_case.challenge.ChallengeCourse;
 import use_case.challenge.ChallengeSnapshot;
@@ -23,13 +24,15 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
   private final Supplier<Player> players;
   private final AcademicRecordAccess academics;
   private final Map<String, QuestionTopic> topics;
+  private final IntSupplier dayNumber;
   private final Map<String, Attempt> attempts = new HashMap<>();
 
   public SharedChallengeStateGateway(Supplier<Player> players, AcademicRecordAccess academics,
-      Map<String, QuestionTopic> topics) {
+      Map<String, QuestionTopic> topics, IntSupplier dayNumber) {
     this.players = Objects.requireNonNull(players);
     this.academics = Objects.requireNonNull(academics);
     this.topics = Map.copyOf(topics);
+    this.dayNumber = Objects.requireNonNull(dayNumber);
   }
 
   @Override
@@ -39,10 +42,13 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
 
   @Override
   public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId,
-      int energyCost) throws ChallengeStateException {
+      int energyCost, int expectedDay) throws ChallengeStateException {
     requireAttemptId(attemptId);
     if (energyCost < 0) { throw new ChallengeStateException("Energy cost cannot be negative."); }
     State state = currentState();
+    if (state.dayNumber != expectedDay) {
+      throw new ChallengeStateException("The game day changed. Start again to load today's questions.");
+    }
     ChallengeSnapshot before = snapshot(state);
     Attempt previous = attempts.get(attemptId);
     if (previous != null) {
@@ -55,8 +61,8 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
     CourseProgress progress = assignedProgress(state, courseId);
     synchronized (state.player) {
       synchronized (progress) {
-        if (progress.getChallengeResult().isPresent()) {
-          throw new ChallengeStateException("This course's class challenge is already completed.");
+        if (progress.getLastChallengeDay() >= state.dayNumber) {
+          throw new ChallengeStateException("This course's class challenge is already completed today.");
         }
         if (state.player.hasActiveActivity()) {
           throw new ChallengeStateException("Finish or leave the current challenge or exam first.");
@@ -77,7 +83,7 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
         attempts.put(attemptId, new Attempt(state, courseId));
       }
     }
-    return new ChallengeSnapshot(state.player.getEnergy(), before.getCourses());
+    return new ChallengeSnapshot(state.dayNumber, state.player.getEnergy(), before.getCourses());
   }
 
   @Override
@@ -104,13 +110,13 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
     CourseProgress progress = assignedProgress(state, courseId);
     synchronized (state.player) {
       synchronized (progress) {
-        if (progress.getChallengeResult().isPresent()) {
-          throw new ChallengeStateException("This course's class challenge is already completed.");
+        if (progress.getLastChallengeDay() >= state.dayNumber) {
+          throw new ChallengeStateException("This course's class challenge is already completed today.");
         }
         if (!state.player.finishActivity(attemptId)) {
           throw new ChallengeStateException("This attempt no longer owns the active activity.");
         }
-        progress.recordChallengeResult(result);
+        progress.recordChallengeResult(state.dayNumber, result);
         attempt.result = result;
       }
     }
@@ -138,7 +144,7 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
     if (player == null || record == null) {
       throw new ChallengeStateException("The current player and academic record are required.");
     }
-    return new State(player, record);
+    return new State(player, record, dayNumber.getAsInt());
   }
 
   private ChallengeSnapshot snapshot(State state) throws ChallengeStateException {
@@ -152,10 +158,10 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
         }
         CourseProgress progress = assignedProgress(state, course.getId());
         courses.add(new ChallengeCourse(course.getId(), course.getName(), topic,
-            progress.getChallengeResult().orElse(null)));
+            progress.getChallengeResultOn(state.dayNumber).orElse(null)));
       }
     }
-    return new ChallengeSnapshot(state.player.getEnergy(), courses);
+    return new ChallengeSnapshot(state.dayNumber, state.player.getEnergy(), courses);
   }
 
   private CourseProgress assignedProgress(State state,
@@ -187,19 +193,22 @@ public final class SharedChallengeStateGateway implements ChallengeStateGateway 
   private static void requireSameState(Attempt attempt, State state, String courseId)
       throws ChallengeStateException {
     if (attempt.state.player != state.player || attempt.state.record != state.record
+        || attempt.state.dayNumber != state.dayNumber
         || !attempt.courseId.equals(courseId)) {
       throw new ChallengeStateException(
-          "The player, academic record or course changed. Reopen Lecture Hall.");
+          "The player, course or game day changed. Reopen Lecture Hall.");
     }
   }
 
   private static final class State {
     private final Player player;
     private final AcademicRecord record;
+    private final int dayNumber;
 
-    private State(Player player, AcademicRecord record) {
+    private State(Player player, AcademicRecord record, int dayNumber) {
       this.player = player;
       this.record = record;
+      this.dayNumber = dayNumber;
     }
   }
 

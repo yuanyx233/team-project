@@ -9,8 +9,9 @@ over PLAN.md. The old Mathematics and offline-question-bank plan is not implemen
 - Preview the three-question challenge and its 20-energy cost before starting.
 - Load and validate API questions before charging. API failures throw and spend nothing.
 - Show immediate correctness feedback and the correct answer after each submission.
-- Commit one preparation point per correct answer only after finishing all three questions.
-- View a completed course result without another charge or reward.
+- Record one finished challenge per assigned course per game day. Each correct answer earns one
+  preparation point for that day's result, and the course's best score counts toward its exam.
+- View today's completed course result for free. Rest opens that course's challenge for the next day.
 - Cancel freely before starting. Confirmed early exit keeps the energy cost and records no completion or points.
 - Reject empty answers, duplicate starts, repeated submissions, stale question clicks, and old attempt IDs.
 - Keep final feedback and allow Finish to retry if the shared state cannot commit completion.
@@ -95,7 +96,7 @@ support up to five questions. This does not change the three-question UC2 challe
 | `Player.spendEnergy/startActivity/finishActivity` | One charge per attempt; the same Player lock blocks exams, Rest, Continue and saves |
 | `Course.getId/getName/getQuestionCategory` | #24 supplies the six README course names; the explicit ID-to-topic map is shared with exams |
 | `AcademicRecord.getSelectedMajor/getCourseProgress` | Read dynamically through the existing `AcademicRecordAccess` port after Continue |
-| `CourseProgress.getChallengeResult/getPreparationPoints/recordChallengeResult` | Stores completed class work; exam skills read its derived points without consuming them |
+| `CourseProgress.getChallengeResultOn/getPreparationPoints/recordChallengeResult` | Tracks the latest class result by game day; exam skills read the course's best preparation score |
 | `FileGameStateDataAccessObject` | Version-2 checkpoints restore class and exam results, plus the major, day, energy and weather |
 | `Main.createView` / `Main.showGame` and `GameView` | The real Lecture Hall page receives the same DAO as the other buildings |
 
@@ -108,18 +109,16 @@ The adapter implements:
 
 ```java
 ChallengeSnapshot loadOverview() throws ChallengeStateException;
-ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost)
+ChallengeSnapshot startChallenge(String courseId, String attemptId, int energyCost, int dayNumber)
         throws ChallengeStateException;
 ChallengeSnapshot completeChallenge(String courseId, String attemptId, ChallengeResult result)
         throws ChallengeStateException;
 ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateException;
 ```
 
-- Start must atomically recheck enrolment, unfinished status, energy, and the shared activity lock, then
-  charge exactly once. A failed check changes nothing. The check occurs after loading API questions because
-  the state may have changed while waiting for the network.
-- Complete must record this course's completion/points once and release the lock without touching exam grades.
-  Replaying the same attempt ID must not add points again. A failure must leave state unchanged.
+- Start checks the game day, enrolment, that day's completion, energy, and the activity lock after loading
+  API questions. If the day changed during loading, the player can retry for the new day's questions.
+- Complete records the day's result once, updates the best score, and releases the activity lock.
 - Abandon releases only the matching lock, without a refund or rewards; replaying it must be harmless.
 - State mutations return a consistent new overview. The adapter must use the current Player/AcademicRecord
   dynamically after Continue, not cache a replaced object.
@@ -127,15 +126,14 @@ ChallengeSnapshot abandonChallenge(String attemptId) throws ChallengeStateExcept
   Rest holds the same Player lock while weather loads. Checkpoints contain completed results, not active
   attempts or unfinished QuestionSessions.
 
-`CourseProgress.recordChallengeResult(result)` records one immutable result and rejects overwriting it.
-`getPreparationPoints()` derives points from that result, so a separate mutable points total is unnecessary.
-The adapter handles duplicate attempt IDs; these session-only records are not checkpoint data. Old attempts
-are rejected if the current Player or AcademicRecord has been replaced.
+`CourseProgress.recordChallengeResult(dayNumber, result)` records the latest daily result.
+`getPreparationPoints()` reports the highest score the player has earned for that course. The adapter
+handles duplicate attempt IDs within the same day and discards attempts from an earlier day or checkpoint.
 
-Version-2 checkpoints store `correct` and `total` under each course's `challenge` entry. The existing loader
-validates the three-question result and calls `recordChallengeResult` before replacing shared state.
-Version-1 and version-2 checkpoints without completed class work remain readable. This change keeps the
-checkpoint format introduced by the teammates; it does not add a second save file or schema.
+The course's `challenge` checkpoint entry stores the latest result's `correct`, `total`, and `day` fields
+along with `bestPreparationPoints`. Older checkpoints lack the day and best score. On load, the game uses
+the recorded score as the best score and treats the result as earned on the day before the checkpoint
+whenever possible, because Rest advances the day before saving.
 
 The application creates the page on the EDT with the **same shared state** as the other buildings:
 
@@ -205,8 +203,8 @@ text or answers. Every call fetches the remote page again; those references prov
 The game supplies the current day after Rest or Continue. Each course rotates through ten practice rows
 and sixteen exam rows. Consecutive days share no questions for the same course and purpose. Individual
 questions can recur later in the rotation. Retrying an unfinished activity on the same day uses the
-same selection. The default gateway for standalone checks uses Day 1. Completed results can still be
-viewed without a new request.
+same selection. The default gateway for standalone checks uses Day 1. The player can view today's
+completed result without a new request.
 
 Example endpoint:
 
