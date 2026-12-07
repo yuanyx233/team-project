@@ -10,20 +10,20 @@ public final class ChallengeCourse {
   private final String id;
   private final String name;
   private final QuestionTopic topic;
-  private final ChallengeResult result;
+  private final ChallengeResult todayResult;
 
-  public ChallengeCourse(String id, String name, QuestionTopic topic, ChallengeResult result) {
+  public ChallengeCourse(String id, String name, QuestionTopic topic, ChallengeResult todayResult) {
     if (id == null || id.isBlank() || name == null || name.isBlank()) {
       throw new IllegalArgumentException("A course requires its stable ID and display name");
     }
     this.id = id;
     this.name = name;
     this.topic = Objects.requireNonNull(topic);
-    this.result = result;
+    this.todayResult = todayResult;
   }
 
   public String getId() { return id; }
   public String getName() { return name; }
   public QuestionTopic getTopic() { return topic; }
-  public Optional<ChallengeResult> getResult() { return Optional.ofNullable(result); }
+  public Optional<ChallengeResult> getResult() { return Optional.ofNullable(todayResult); }
 }

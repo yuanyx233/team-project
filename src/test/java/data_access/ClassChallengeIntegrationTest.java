@@ -9,6 +9,7 @@ import entity.Major;
 import entity.Player;
 import entity.Question;
 import entity.WeatherCondition;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.challenge.ChallengeInputData;
@@ -82,14 +84,16 @@ class ClassChallengeIntegrationTest {
         QuestionGateway questions = (topic, purpose, count) -> {
             loads.incrementAndGet();
             assertEquals(QuestionTopic.PROGRAMMING_FOUNDATION, topic);
-            return IntStream.range(0, count).mapToObj(index -> new Question(purpose + "-" + index,
-                    "Test question " + index, List.of("Correct", "Wrong", "Wrong two", "Wrong three"),
+            int day = state.getCurrentDay().getDayNumber();
+            return IntStream.range(0, count).mapToObj(index -> new Question(purpose + "-" + day + "-" + index,
+                    "Day " + day + " question " + index, List.of("Correct", "Wrong", "Wrong two", "Wrong three"),
                     0, null)).collect(Collectors.toList());
         };
         ChallengeRecorder classroom = new ChallengeRecorder();
         ClassChallengeInteractor lesson = new ClassChallengeInteractor(state, questions, classroom);
         challenge(lesson, classroom, ChallengeInputData.Action.SELECT, -1);
         challenge(lesson, classroom, ChallengeInputData.Action.START, -1);
+        assertEquals("Day 1 question 0", classroom.latest.questionText);
         for (int answer : new int[]{0, 1, 0}) {
             challenge(lesson, classroom, ChallengeInputData.Action.ANSWER, answer);
             challenge(lesson, classroom, ChallengeInputData.Action.NEXT, -1);
@@ -98,6 +102,9 @@ class ClassChallengeIntegrationTest {
         String classAttempt = classroom.latest.attemptId;
         assertEquals(80, state.getPlayer().getEnergy());
         assertFalse(state.hasActiveActivity());
+        challenge(lesson, classroom, ChallengeInputData.Action.SELECT, -1);
+        assertEquals(ChallengeOutputData.Stage.RESULT, classroom.latest.stage);
+        assertEquals(1, loads.get(), "Viewing today's result must not reload questions.");
 
         ExamRecorder battle = new ExamRecorder();
         ExamInteractor finalExam = new ExamInteractor(state, questions, battle);
@@ -146,16 +153,79 @@ class ClassChallengeIntegrationTest {
         assertEquals(100, classroom.latest.energy);
         assertTrue(classroom.latest.courses.get(1).preparationPoints.isEmpty());
         challenge(lesson, classroom, ChallengeInputData.Action.SELECT, -1);
-        challenge(lesson, classroom, ChallengeInputData.Action.START, -1);
-        assertEquals(ChallengeOutputData.Stage.RESULT, classroom.latest.stage);
-        assertEquals(2, classroom.latest.result.preparationPoints);
+        assertEquals(ChallengeOutputData.Stage.CONFIRM, classroom.latest.stage);
         exam(finalExam, battle, ExamInputData.Action.OPEN, -1);
         exam(finalExam, battle, ExamInputData.Action.SELECT, -1);
         exam(finalExam, battle, ExamInputData.Action.START, -1);
         assertEquals("B", battle.latest.result.grade);
-        assertEquals(2, loads.get(), "Viewing saved results must not reload questions.");
+        assertEquals(2, loads.get(), "Viewing the saved exam result must not reload questions.");
         assertEquals(100, state.getPlayer().getEnergy());
         assertTrue(state.getAcademicRecord().getCourseProgress().get("CS201").getChallengeResult().isEmpty());
+
+        challenge(lesson, classroom, ChallengeInputData.Action.START, -1);
+        assertEquals("Day 2 question 0", classroom.latest.questionText);
+        assertEquals(80, state.getPlayer().getEnergy());
+        for (int answer : new int[]{1, 1, 0}) {
+            challenge(lesson, classroom, ChallengeInputData.Action.ANSWER, answer);
+            challenge(lesson, classroom, ChallengeInputData.Action.NEXT, -1);
+        }
+        assertEquals(1, classroom.latest.result.preparationPoints);
+        state.saveCheckpoint();
+        state.loadCheckpoint();
+        challenge(lesson, classroom, ChallengeInputData.Action.SELECT, -1);
+        assertEquals(ChallengeOutputData.Stage.RESULT, classroom.latest.stage);
+        assertEquals(1, classroom.latest.result.preparationPoints);
+        var progress = state.getAcademicRecord().getCourseProgress().get("CS101");
+        assertEquals(2, progress.getPreparationPoints());
+        assertEquals("B", progress.getExamResult().getGrade());
+        assertEquals(3, loads.get());
+    }
+
+    @Test void aDayChangeDuringQuestionLoadingRequiresRetryWithNoEnergyCharge() throws Exception {
+        FileGameStateDataAccessObject state = game();
+        ChallengeRecorder recorder = new ChallengeRecorder();
+        ClassChallengeInteractor lesson = new ClassChallengeInteractor(state, (topic, purpose, count) -> {
+            state.beginRest();
+            state.setCurrentDay(state.getCurrentDay().next());
+            state.endRest();
+            return IntStream.range(0, count).mapToObj(index -> new Question("old-" + index,
+                    "Earlier question " + index, List.of("A", "B", "C", "D"), 0, null))
+                    .collect(Collectors.toList());
+        }, recorder);
+        challenge(lesson, recorder, ChallengeInputData.Action.SELECT, -1);
+        challenge(lesson, recorder, ChallengeInputData.Action.START, -1);
+        assertEquals(2, state.getCurrentDay().getDayNumber());
+        assertEquals(ChallengeOutputData.Stage.CONFIRM, recorder.latest.stage);
+        assertTrue(recorder.error.contains("game day changed"));
+        assertEquals(100, state.getPlayer().getEnergy());
+        assertFalse(state.hasActiveActivity());
+    }
+
+    @Test void anOlderCheckpointRetainsPreparationPointsAndAllowsPracticeOnItsSavedDay()
+            throws Exception {
+        FileGameStateDataAccessObject state = game();
+        state.startChallenge("CS101", "day-one", 20);
+        state.completeChallenge("CS101", "day-one", new ChallengeResult(2, 3));
+        state.setCurrentDay(state.getCurrentDay().next());
+        state.saveCheckpoint();
+
+        Path saveFile = directory.resolve("save.json");
+        JSONObject checkpoint = new JSONObject(Files.readString(saveFile));
+        JSONObject savedChallenge = checkpoint.getJSONObject("academic").getJSONObject("courses")
+                .getJSONObject("CS101").getJSONObject("challenge");
+        savedChallenge.remove("day");
+        savedChallenge.remove("bestPreparationPoints");
+        Files.writeString(saveFile, checkpoint.toString());
+        state.loadCheckpoint();
+
+        assertEquals(2, state.getAcademicRecord().getCourseProgress().get("CS101").getPreparationPoints());
+        assertTrue(state.loadOverview().getCourses().get(0).getResult().isEmpty());
+        state.startChallenge("CS101", "day-two", 20);
+        assertThrows(ChallengeStateException.class,
+                () -> state.completeChallenge("CS101", "day-one", new ChallengeResult(2, 3)));
+        assertTrue(state.hasActiveActivity());
+        state.completeChallenge("CS101", "day-two", new ChallengeResult(3, 3));
+        assertEquals(3, state.getAcademicRecord().getCourseProgress().get("CS101").getPreparationPoints());
     }
 
     @Test void repeatedLeaveDoesNotReleaseALaterExamOrAllowTheAbandonedAttemptToRestart() throws Exception {

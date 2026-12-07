@@ -75,17 +75,20 @@ Your choice is final. You cannot change your major later.
 
 ## 2. Lecture Hall: class challenge
 
-Each course has one class challenge of **3 questions**. It costs **20 energy**.
+You can complete a **3-question** challenge for each course once per game day.
+Each attempt costs **20 energy**.
 
 1. Click **Select course** next to one of your courses, then **Load questions and start**.
 2. Pick an answer and click **Submit answer**. You see right away whether it was correct, and the correct answer.
 3. Click **Next question**, and **Finish** after the third question.
 
-Each correct answer earns **1 preparation point** for that course (up to 3).
+Each correct answer earns **1 preparation point**. Your best challenge score for each course
+counts toward its exam, up to **3 preparation points**.
 
 - Energy is only spent once the questions have loaded. If loading fails, nothing is spent and you can retry.
 - **Leave challenge** asks for confirmation. Leaving early keeps the energy spent and records no points.
-- A finished challenge cannot be repeated. Selecting the course again shows its result for free.
+- Selecting a completed course again on the same day shows today's result for free.
+  Rest to start a new day, then return to the course for a different set of questions.
 
 ## 3. Exam Centre: fight the Final Monster
 

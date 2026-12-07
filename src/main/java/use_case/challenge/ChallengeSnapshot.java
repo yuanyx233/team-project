@@ -6,11 +6,14 @@ import java.util.Set;
 
 /** A consistent snapshot, never a second mutable copy of the shared Player. */
 public final class ChallengeSnapshot {
+  private final int dayNumber;
   private final int energy;
   private final List<ChallengeCourse> courses;
 
-  public ChallengeSnapshot(int energy, List<ChallengeCourse> courses) {
+  public ChallengeSnapshot(int dayNumber, int energy, List<ChallengeCourse> courses) {
+    if (dayNumber < 1) { throw new IllegalArgumentException("Game day must be at least 1"); }
     if (energy < 0) { throw new IllegalArgumentException("Energy cannot be negative"); }
+    this.dayNumber = dayNumber;
     this.energy = energy;
     this.courses = List.copyOf(courses);
     Set<String> ids = new HashSet<>();
@@ -19,6 +22,7 @@ public final class ChallengeSnapshot {
     }
   }
 
+  public int getDayNumber() { return dayNumber; }
   public int getEnergy() { return energy; }
   public List<ChallengeCourse> getCourses() { return courses; }
 }

@@ -51,7 +51,7 @@ class SharedChallengeStateGatewayTest {
     @BeforeEach void setUp() {
         players.set(new Player(100, 100));
         records.set(academicRecord());
-        state = new SharedChallengeStateGateway(players::get, records::get, TOPICS);
+        state = new SharedChallengeStateGateway(players::get, records::get, TOPICS, () -> 1);
     }
 
     private static AcademicRecord academicRecord() {
@@ -215,7 +215,8 @@ class SharedChallengeStateGatewayTest {
     }
 
     @Test void courseTopicsMustBeExplicitAndAreNeverInferredFromNamesOrBroadCategories() throws Exception {
-        SharedChallengeStateGateway unmapped = new SharedChallengeStateGateway(players::get, records::get, Map.of());
+        SharedChallengeStateGateway unmapped = new SharedChallengeStateGateway(
+                players::get, records::get, Map.of(), () -> 1);
         assertThrows(ChallengeStateException.class, unmapped::loadOverview);
         assertThrows(ChallengeStateException.class, () -> unmapped.startChallenge("first", "attempt", 20));
         assertEquals(100, players.get().getEnergy());
@@ -277,7 +278,8 @@ class SharedChallengeStateGatewayTest {
                 new GameDay(1, LocalDate.of(2025, 9, 2)), players.get());
         game.saveCheckpoint();
         String saved = Files.readString(checkpoint);
-        SharedChallengeStateGateway shared = new SharedChallengeStateGateway(game::getPlayer, records::get, TOPICS);
+        SharedChallengeStateGateway shared = new SharedChallengeStateGateway(
+                game::getPlayer, records::get, TOPICS, () -> game.getCurrentDay().getDayNumber());
         shared.startChallenge("first", "attempt", 20);
         AtomicReference<String> restFailure = new AtomicReference<>();
         RestInteractor rest = new RestInteractor(game, date ->

@@ -23,11 +23,11 @@ public final class FakeChallengeState implements ChallengeStateGateway {
     public synchronized void assign(ChallengeCourse course) { courses.put(course.getId(), course); }
 
     @Override public synchronized ChallengeSnapshot loadOverview() {
-        return new ChallengeSnapshot(energy, java.util.List.copyOf(courses.values()));
+        return new ChallengeSnapshot(1, energy, java.util.List.copyOf(courses.values()));
     }
 
     @Override public synchronized ChallengeSnapshot startChallenge(String courseId, String attemptId,
-                                                                  int energyCost)
+                                                                  int energyCost, int dayNumber)
             throws ChallengeStateException {
         if (attemptId.equals(activeAttempt) && courseId.equals(activeCourse)) { return loadOverview(); }
         ChallengeCourse course = courses.get(courseId);

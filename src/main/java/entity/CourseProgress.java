@@ -9,6 +9,8 @@ import java.util.Optional;
 public final class CourseProgress {
   private final String courseId;
   private ChallengeResult challengeResult;
+  private int lastChallengeDay;
+  private int preparationPoints;
   private ExamResult examResult;
 
   public CourseProgress(String courseId) {
@@ -26,19 +28,48 @@ public final class CourseProgress {
     return Optional.ofNullable(challengeResult);
   }
 
+  public synchronized Optional<ChallengeResult> getChallengeResultOn(int dayNumber) {
+    return dayNumber == lastChallengeDay ? getChallengeResult() : Optional.empty();
+  }
+
   public synchronized int getPreparationPoints() {
-    return challengeResult == null ? 0 : challengeResult.getPreparationPoints();
+    return preparationPoints;
+  }
+
+  public synchronized int getLastChallengeDay() {
+    return lastChallengeDay;
   }
 
   /**
-   * Records completed work once; callers must handle retries before calling this method.
+   * Records the first day's completed work.
    */
   public synchronized void recordChallengeResult(ChallengeResult result) {
+    recordChallengeResult(1, result);
+  }
+
+  /** Records a new day's result and keeps the best score for exam preparation. */
+  public synchronized void recordChallengeResult(int dayNumber, ChallengeResult result) {
     Objects.requireNonNull(result, "Challenge result cannot be null.");
-    if (challengeResult != null) {
-      throw new IllegalStateException("This course's class challenge is already completed.");
+    if (dayNumber < 1) {
+      throw new IllegalArgumentException("Challenge day must be at least 1.");
+    }
+    if (dayNumber <= lastChallengeDay) {
+      throw new IllegalStateException("This course's class challenge is already completed today.");
     }
     challengeResult = result;
+    lastChallengeDay = dayNumber;
+    preparationPoints = Math.max(preparationPoints, result.getPreparationPoints());
+  }
+
+  /** Restores the latest daily result and the best preparation score from a checkpoint. */
+  public synchronized void restoreChallengeResult(
+      int dayNumber, ChallengeResult result, int bestPoints) {
+    Objects.requireNonNull(result, "Challenge result cannot be null.");
+    if (bestPoints < result.getPreparationPoints() || bestPoints > result.getQuestionCount()) {
+      throw new IllegalArgumentException("Invalid best preparation points.");
+    }
+    recordChallengeResult(dayNumber, result);
+    preparationPoints = Math.max(preparationPoints, bestPoints);
   }
 
   public synchronized ExamResult getExamResult() {

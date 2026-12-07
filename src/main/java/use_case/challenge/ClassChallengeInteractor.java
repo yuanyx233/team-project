@@ -151,7 +151,7 @@ public final class ClassChallengeInteractor implements ChallengeInputBoundary {
     }
     String newAttemptId = UUID.randomUUID().toString();
     // The shared adapter revalidates state after the network call and charges atomically.
-    overview = state.startChallenge(courseId, newAttemptId, ENERGY_COST);
+    overview = state.startChallenge(courseId, newAttemptId, ENERGY_COST, overview.getDayNumber());
     session = candidate;
     attemptId = newAttemptId;
     questionIndex = 0;
