@@ -137,8 +137,16 @@ class ExamViewTest {
         }
         waitFor(() -> model.getState().stage == Screen.RESULT && ready("Back to Street"));
         assertTrue(model.getState().result.contains("Grade: B"));
+        assertTrue(model.getState().result.contains("Hint: Used"));
+        assertTrue(model.getState().result.contains("Shield: Used"));
         assertEquals(40, state.getPlayer().getEnergy());
         assertNotNull(state.getAcademicRecord().getCourseProgress().get("CS101").getExamResult());
+        String resultText = model.getState().result;
+        click("Other Courses");
+        waitFor(() -> ready("View Exam"));
+        click("View Exam");
+        waitFor(() -> model.getState().stage == Screen.RESULT && ready("Other Courses"));
+        assertEquals(resultText, model.getState().result);
         click("Back to Street");
         waitFor(returned::get);
     }

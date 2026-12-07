@@ -15,9 +15,28 @@ import javax.swing.JProgressBar;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import view.ExamView;
 
 class ExamPresentationTest {
+  @ParameterizedTest
+  @CsvSource({
+    "true,true,Used,Used",
+    "true,false,Used,Not used",
+    "false,false,Not used,Not used",
+    ",,Not recorded,Not recorded"
+  })
+  void resultDisplaysRecordedSkillUsage(
+      Boolean hint, Boolean shield, String hintText, String shieldText) {
+    ExamViewModel model = new ExamViewModel();
+    ExamOutputData.ResultSummary result =
+        new ExamOutputData.ResultSummary(3, 3, true, 100, "A", hint, shield);
+    new ExamPresenter(model).present(output(result));
+    assertTrue(model.getState().result.contains("Hint: " + hintText));
+    assertTrue(model.getState().result.contains("Shield: " + shieldText));
+  }
+
   @Test
   void instructionsUseTheProvidedRules() {
     ExamViewModel model = new ExamViewModel();
@@ -61,6 +80,10 @@ class ExamPresentationTest {
   }
 
   private ExamOutputData output() {
+    return output(null);
+  }
+
+  private ExamOutputData output(ExamOutputData.ResultSummary result) {
     return new ExamOutputData(
         ExamOutputData.Stage.QUESTION,
         List.of(),
@@ -84,7 +107,7 @@ class ExamPresentationTest {
         10,
         30,
         "",
-        null);
+        result);
   }
 
   private List<Component> descendants(Container parent) {

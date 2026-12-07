@@ -22,6 +22,8 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.json.JSONObject;
 import use_case.continue_game.InvalidCheckpointException;
 
@@ -76,6 +78,68 @@ class AcademicProgressTest {
         assertEquals("A", loaded.getAcademicRecord().getCourseProgress().get("CS101").getExamResult().getGrade());
         assertThrows(IllegalStateException.class, () -> loaded.startExam("CS101", "retake", 40));
         assertNull(loaded.getAcademicRecord().getCourseProgress().get("CS201").getExamResult());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,true", "true,false", "false,true", "false,false"})
+    void checkpointRestoresSkillUsage(boolean hint, boolean shield) throws Exception {
+        saveExamWithSkills(hint, shield);
+        FileGameStateDataAccessObject loaded = game();
+        loaded.loadCheckpoint();
+        ExamResult result = loaded.getAcademicRecord().getCourseProgress().get("CS101").getExamResult();
+        assertEquals(Boolean.valueOf(hint), result.getHintUsed());
+        assertEquals(Boolean.valueOf(shield), result.getShieldUsed());
+        assertEquals("A", result.getGrade());
+    }
+
+    @Test
+    void oldCheckpointKeepsSkillUsageUnknownWhenSavedAgain() throws Exception {
+        saveExamWithSkills(true, true);
+        Path file = directory.resolve("save.json");
+        JSONObject json = new JSONObject(Files.readString(file));
+        JSONObject exam = json.getJSONObject("academic").getJSONObject("courses")
+                .getJSONObject("CS101").getJSONObject("exam");
+        exam.remove("hintUsed");
+        exam.remove("shieldUsed");
+        Files.writeString(file, json.toString());
+        FileGameStateDataAccessObject loaded = game();
+        loaded.loadCheckpoint();
+        ExamResult result = loaded.getAcademicRecord().getCourseProgress().get("CS101").getExamResult();
+        assertNull(result.getHintUsed());
+        assertNull(result.getShieldUsed());
+        assertEquals("A", result.getGrade());
+        loaded.saveCheckpoint();
+        JSONObject savedExam = new JSONObject(Files.readString(file)).getJSONObject("academic")
+                .getJSONObject("courses").getJSONObject("CS101").getJSONObject("exam");
+        assertFalse(savedExam.has("hintUsed"));
+        assertFalse(savedExam.has("shieldUsed"));
+    }
+
+    @Test
+    void partialSkillRecordDoesNotReplaceCurrentProgress() throws Exception {
+        FileGameStateDataAccessObject state = saveExamWithSkills(true, false);
+        Path file = directory.resolve("save.json");
+        JSONObject json = new JSONObject(Files.readString(file));
+        json.getJSONObject("academic").getJSONObject("courses").getJSONObject("CS101")
+                .getJSONObject("exam").remove("shieldUsed");
+        Files.writeString(file, json.toString());
+        AcademicRecord before = state.getAcademicRecord();
+        assertThrows(InvalidCheckpointException.class, state::loadCheckpoint);
+        assertSame(before, state.getAcademicRecord());
+    }
+
+    private FileGameStateDataAccessObject saveExamWithSkills(boolean hint, boolean shield) throws Exception {
+        FileGameStateDataAccessObject state = game();
+        state.startChallenge("CS101", "class", 20);
+        state.completeChallenge("CS101", "class", new ChallengeResult(2, 3));
+        state.startExam("CS101", "exam", 40);
+        ExamBattle battle = new ExamBattle(2);
+        if (hint) { battle.useHint(0); }
+        if (shield) { battle.useShield(); }
+        for (int i = 0; i < 3; i++) { battle.submitAnswer(true); }
+        state.completeExam("CS101", "exam", new ExamResult(battle));
+        state.saveCheckpoint();
+        return state;
     }
 
     @Test

@@ -332,8 +332,12 @@ public class FileGameStateDataAccessObject
       }
       ExamResult exam = progress.getExamResult();
       if (exam != null) {
-        entry.put("exam", new JSONObject().put("correct", exam.getCorrectCount())
-            .put("answered", exam.getAnsweredCount()).put("won", exam.hasWon()));
+                JSONObject savedExam = new JSONObject().put("correct", exam.getCorrectCount())
+            .put("answered", exam.getAnsweredCount()).put("won", exam.hasWon());
+        if (exam.getHintUsed() != null) {
+          savedExam.put("hintUsed", exam.getHintUsed()).put("shieldUsed", exam.getShieldUsed());
+        }
+        entry.put("exam", savedExam);
       }
       courses.put(progress.getCourseId(), entry);
     }
@@ -370,7 +374,9 @@ public class FileGameStateDataAccessObject
       if (entry.has("exam")) {
         JSONObject exam = entry.getJSONObject("exam");
         progress.completeExam(new ExamResult(exam.getInt("correct"), exam.getInt("answered"),
-            exam.getBoolean("won")));
+                        exam.getBoolean("won"),
+            exam.has("hintUsed") ? exam.getBoolean("hintUsed") : null,
+            exam.has("shieldUsed") ? exam.getBoolean("shieldUsed") : null));
       }
     }
     return record;

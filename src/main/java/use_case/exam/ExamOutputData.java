@@ -34,13 +34,24 @@ public final class ExamOutputData {
     public final boolean won;
     public final double score;
     public final String grade;
+    public final Boolean hintUsed;
+    public final Boolean shieldUsed;
 
-    ResultSummary(int correctCount, int answeredCount, boolean won, double score, String grade) {
+    ResultSummary(
+        int correctCount,
+        int answeredCount,
+        boolean won,
+        double score,
+        String grade,
+        Boolean hintUsed,
+        Boolean shieldUsed) {
       this.correctCount = correctCount;
       this.answeredCount = answeredCount;
       this.won = won;
       this.score = score;
       this.grade = grade;
+      this.hintUsed = hintUsed;
+      this.shieldUsed = shieldUsed;
     }
   }
 

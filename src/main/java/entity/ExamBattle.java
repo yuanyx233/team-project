@@ -84,6 +84,14 @@ public class ExamBattle {
     return shieldActive;
   }
 
+  public boolean isHintUsed() {
+    return hintUsed;
+  }
+
+  public boolean isShieldUsed() {
+    return shieldUsed;
+  }
+
   public boolean isFinished() {
     return bossHp == 0 || playerHp == 0 || answeredCount >= MAX_QUESTIONS;
   }

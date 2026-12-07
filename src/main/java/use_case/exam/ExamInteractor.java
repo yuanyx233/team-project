@@ -254,7 +254,9 @@ public final class ExamInteractor implements ExamInputBoundary {
                 result.getAnsweredCount(),
                 result.hasWon(),
                 result.getScore(),
-                result.getGrade());
+                result.getGrade(),
+                result.getHintUsed(),
+                result.getShieldUsed());
     boolean showQuestion = battle != null && (stage == Stage.QUESTION || stage == Stage.FEEDBACK);
     String courseId = course == null ? "" : course.getId();
     CourseProgress selectedProgress = record.getCourseProgress().get(courseId);

@@ -26,6 +26,8 @@ the same rules without importing entities into the view.
 - Both sides start at 60 HP. Correct answers damage the Boss by 20; wrong answers damage the player by 20.
 - At most five questions. Boss HP 0 means victory; player HP 0 or running out of questions means defeat.
 - This course's preparation points unlock Hint at 1 and Shield at 2. Each skill is usable once per battle.
+- The result screen shows whether Hint and Shield were used. Activating Shield counts as use even if
+  the battle ends before it blocks an attack.
 - Hint removes a wrong option. Shield blocks the next wrong answer's damage without awarding a correct answer.
 - Score uses actual submitted answers. A >= 80, B >= 70, C >= 60, D >= 50, otherwise F.
   Under the current battle rules, completed games produce A, B, C or F; the D threshold is not reached.
@@ -44,9 +46,10 @@ local: CS101/CS201, BIO101/BIO201 and HIST101/HIST201, with the six agreed abstr
 slot prevents concurrent class challenges, exams and rest. Continue replaces the record, so consumers
 request the current record rather than retaining an old reference.
 
-Version-2 checkpoints include the confirmed major, class results and exam results. Version-1 checkpoints
-remain readable. Battle HP, unfinished answers and skill usage are not saved. Invalid checkpoints are
-validated before replacing current state.
+Version-2 checkpoints include the confirmed major, class results and exam results, including skill
+usage for completed exams. Older results without these fields show "Not recorded" for skills.
+Version-1 checkpoints remain readable. Battle HP, unfinished answers and active skill state are not
+saved. Invalid checkpoints are validated before replacing current state.
 
 ## Checks
 
