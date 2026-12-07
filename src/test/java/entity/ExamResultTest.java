@@ -7,6 +7,32 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExamResultTest {
+    @ParameterizedTest
+    @CsvSource({"true,true", "true,false", "false,true", "false,false"})
+    void finishedResultKeepsSkillUsage(boolean hint, boolean shield) {
+        ExamBattle battle = new ExamBattle(2);
+        if (hint) {
+            battle.useHint(0);
+        }
+        if (shield) {
+            battle.useShield();
+        }
+        for (int i = 0; i < 3; i++) {
+            battle.submitAnswer(true);
+        }
+        ExamResult result = new ExamResult(battle);
+        assertEquals(Boolean.valueOf(hint), result.getHintUsed());
+        assertEquals(Boolean.valueOf(shield), result.getShieldUsed());
+        assertFalse(battle.isShieldActive());
+    }
+
+    @org.junit.jupiter.api.Test
+    void oldResultHasUnknownSkillUsage() {
+        ExamResult result = new ExamResult(3, 3, true);
+        assertNull(result.getHintUsed());
+        assertNull(result.getShieldUsed());
+    }
+
     @org.junit.jupiter.api.Test
     void moreThanFourWrongAnswersCannotBeSaved() {
         assertThrows(IllegalArgumentException.class, () -> new ExamResult(0, 5, false));

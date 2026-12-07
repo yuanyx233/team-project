@@ -5,6 +5,8 @@ public final class ExamResult {
   private final int correctCount;
   private final int answeredCount;
   private final boolean won;
+  private final Boolean hintUsed;
+  private final Boolean shieldUsed;
 
   /** Takes the result from a finished battle. */
   public ExamResult(ExamBattle battle) {
@@ -14,10 +16,18 @@ public final class ExamResult {
     correctCount = battle.getCorrectCount();
     answeredCount = battle.getAnsweredCount();
     won = battle.hasWon();
+    hintUsed = battle.isHintUsed();
+    shieldUsed = battle.isShieldUsed();
   }
 
   /** Restores a completed result from saved values. */
   public ExamResult(int correctCount, int answeredCount, boolean won) {
+    this(correctCount, answeredCount, won, null, null);
+  }
+
+  /** Restores the result and skill usage, with null values for older checkpoints. */
+  public ExamResult(
+      int correctCount, int answeredCount, boolean won, Boolean hintUsed, Boolean shieldUsed) {
     if (answeredCount < 3
         || answeredCount > ExamBattle.MAX_QUESTIONS
         || correctCount < 0
@@ -25,12 +35,25 @@ public final class ExamResult {
         || correctCount > answeredCount
         || answeredCount - correctCount > 4
         || won != (correctCount == 3)
+        || (hintUsed == null) != (shieldUsed == null)
         || (!won && answeredCount < ExamBattle.MAX_QUESTIONS && answeredCount - correctCount < 3)) {
       throw new IllegalArgumentException("Invalid exam result.");
     }
     this.correctCount = correctCount;
     this.answeredCount = answeredCount;
     this.won = won;
+    this.hintUsed = hintUsed;
+    this.shieldUsed = shieldUsed;
+  }
+
+  /** Whether Hint was used, or null when the saved result has no skill record. */
+  public Boolean getHintUsed() {
+    return hintUsed;
+  }
+
+  /** Whether Shield was used, or null when the saved result has no skill record. */
+  public Boolean getShieldUsed() {
+    return shieldUsed;
   }
 
   public int getCorrectCount() {

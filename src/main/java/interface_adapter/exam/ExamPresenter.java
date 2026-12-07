@@ -39,12 +39,14 @@ public final class ExamPresenter implements ExamOutputBoundary {
         data.result == null
             ? ""
             : String.format(
-                "%s\n%d / %d correct\nScore: %.1f%%\nGrade: %s",
+                "%s\n%d / %d correct\nScore: %.1f%%\nGrade: %s\nHint: %s\nShield: %s",
                 data.result.won ? "Final Monster defeated!" : "Exam battle lost.",
                 data.result.correctCount,
                 data.result.answeredCount,
                 data.result.score,
-                data.result.grade);
+                data.result.grade,
+                skillUsage(data.result.hintUsed),
+                skillUsage(data.result.shieldUsed));
     model.setState(
         new ExamViewModel.State(
             ExamViewModel.Screen.valueOf(data.stage.name()),
@@ -73,5 +75,12 @@ public final class ExamPresenter implements ExamOutputBoundary {
   @Override
   public void presentError(String message) {
     model.setError(message);
+  }
+
+  private String skillUsage(Boolean used) {
+    if (used == null) {
+      return "Not recorded";
+    }
+    return used ? "Used" : "Not used";
   }
 }
