@@ -8,27 +8,56 @@ import entity.Player;
  * Access to the current game state needed by the rest use case.
  */
 public interface RestGameStateDataAccessInterface {
-    default boolean hasActiveActivity() { return false; }
+  default boolean hasActiveActivity() { return false; }
 
-    default void beginRest() {
-        if (hasActiveActivity()) {
-            throw new IllegalStateException("Finish or leave the current activity before resting.");
-        }
+  /**
+   * Marks the start of a rest so no other activity can begin until {@link #endRest()}.
+   *
+   * @throws IllegalStateException if another activity is still in progress
+   */
+  default void beginRest() {
+    if (hasActiveActivity()) {
+      throw new IllegalStateException("Finish or leave the current activity before resting.");
     }
+  }
 
-    default void endRest() { }
+  /**
+   * Marks the end of a rest started by {@link #beginRest()}.
+   */
+  default void endRest() {}
 
-    GameDay getCurrentDay();
+  /**
+   * Returns the current game day.
+   *
+   * @return the current game day
+   */
+  GameDay getCurrentDay();
 
-    void setCurrentDay(GameDay day);
+  /**
+   * Replaces the current game day.
+   *
+   * @param day the new current day
+   */
+  void setCurrentDay(GameDay day);
 
-    Player getPlayer();
+  /**
+   * Returns the player.
+   *
+   * @return the player
+   */
+  Player getPlayer();
 
-    void setCurrentWeather(DailyWeather weather);
+  /**
+   * Stores the weather of the current day.
+   *
+   * @param weather the current day's weather
+   */
+  void setCurrentWeather(DailyWeather weather);
 
-    /**
-     * Saves the current game state as the checkpoint.
-     * @throws SaveFailedException if the checkpoint could not be written
-     */
-    void saveCheckpoint() throws SaveFailedException;
+  /**
+   * Saves the current game state as the checkpoint.
+   *
+   * @throws SaveFailedException if the checkpoint could not be written
+   */
+  void saveCheckpoint() throws SaveFailedException;
 }
